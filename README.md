@@ -6,6 +6,8 @@
 
 CatClient is a Fabric utility client for Minecraft Java Edition, based on Meteor Client.
 
+CatClient by DareTheDev, based on Meteor Client.
+
 ## Features
 
 - A modern menu with two switchable layouts: a single-window ClickGUI, and a Dropdown GUI with movable cards. Both include search, category icons, and module cards.
@@ -56,6 +58,8 @@ The jars are written to `build/libs/`. Use the jar whose name does not end in `-
 - Commands use the `.` prefix by default. For example, `.help` lists commands. The prefix can be changed in the client config.
 
 ## Credits
+
+CatClient by DareTheDev, based on Meteor Client.
 
 CatClient is built on [Meteor Client](https://github.com/MeteorDevelopment/meteor-client) by MeteorDevelopment, licensed under GPL-3.0.
 
