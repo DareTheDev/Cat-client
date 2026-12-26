@@ -2,48 +2,77 @@
 <img src="docs/catclient-logo.png" alt="CatClient Logo" width="240"/>
 </p>
 
-<h1 align="center">CatClient</h1>
-<p align="center">A Fabric utility client for Minecraft Java Edition, based on Meteor Client.</p>
+# CatClient
 
-**Based on Meteor Client.** CatClient is a GPL-3.0 fork of [Meteor Client](https://github.com/MeteorDevelopment/meteor-client). Original Meteor copyright notices and the LICENSE file are kept in this repository.
+CatClient is a Fabric utility client for Minecraft Java Edition, based on Meteor Client.
+
+## Features
+
+- A modern menu with two switchable layouts: a single-window ClickGUI, and a Dropdown GUI with movable cards. Both include search, category icons, and module cards.
+- 15 bots in a Bots tab.
+  - Combat: Crystal PvP, Sword PvP, Mace PvP, UHC PvP, and SMP PvP.
+  - Utility: Auto Builder, Area Miner, Auto Ore Miner, Tree Farmer, Elytra Finder, Elytra Pilot, Villager Trader, Base Alert, Anchor Hunter, and Auto TPA.
+- Built-in Baritone, used by the miners, Tree Farmer, and Elytra bots.
+- Extra modules: Safe Anchor, Auto Crystal, Aim Assist, Trigger Bot, Custom Sky, Auto Spear, Pearl Prediction, and Player ESP.
+
+## Supported version
+
+Minecraft Java Edition **26.4.1**, with Fabric.
+
+## Download
+
+Download the build from GitHub Actions:
+
+1. Open the [Build Pull Request](https://github.com/Hamburgerboy15/Cat-client/actions/workflows/pull-request.yml) workflow.
+2. Open the latest run and download the `pull-request-build` artifact.
+3. Use the `catclient` jar from that artifact. Do not use the `-sources` jar.
+
+If a release is published, it will appear on the [Releases](https://github.com/Hamburgerboy15/Cat-client/releases) page.
+
+The current development work is in [pull request #1](https://github.com/Hamburgerboy15/Cat-client/pull/1).
 
 ## Install
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) for the Minecraft version this build targets (see `gradle/libs.versions.toml`, currently **26.4.1**).
-2. Download or build the CatClient jar.
-3. Drop the jar into your Minecraft `mods` folder.
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.4.1.
+2. Install [Fabric API](https://modrinth.com/mod/fabric-api) for Minecraft 26.4.1.
+3. Put the `catclient` jar, not the `-sources` jar, in `.minecraft/mods`.
 4. Launch the Fabric profile.
 
-Baritone is bundled inside the CatClient jar, so it does not need to be installed separately. Credit: [Baritone](https://github.com/cabaletta/baritone) (LGPL-3.0). The Baritone license notice is in [`licenses/BARITONE-NOTICE.txt`](licenses/BARITONE-NOTICE.txt) and [`licenses/BARITONE-LGPL-3.0.txt`](licenses/BARITONE-LGPL-3.0.txt).
+Baritone is bundled inside the CatClient jar, so it does not need to be installed separately.
 
-## Build
+## Build from source
 
-- Clone this repository
-- Use JDK 25
-- Run `./gradlew build`
+- Clone this repository.
+- Use JDK 25.
+- Run `./gradlew build`.
 
-The jar is written to `build/libs/`.
+The jars are written to `build/libs/`. Use the jar whose name does not end in `-sources`.
 
-## GUI
+## Usage
 
-Open the GUI with Right Shift.
-
-- **ClickGUI**: single window, category sidebar, module cards, search, and a Bots tab
-- **Dropdown**: classic movable category cards
-
-Switch modes in GUI settings (`gui-mode`).
+- Open the ClickGUI with **Right Shift**.
+- Switch between ClickGUI and Dropdown in the GUI settings (`gui-mode`).
+- Chat messages from the client use the `[Cat]` prefix.
+- Commands use the `.` prefix by default. For example, `.help` lists commands. The prefix can be changed in the client config.
 
 ## Credits
 
-- [Meteor Development](https://github.com/MeteorDevelopment/meteor-client) for Meteor Client
-- [Cabaletta](https://github.com/cabaletta) and [WagYourTail](https://github.com/wagyourtail) for [Baritone](https://github.com/cabaletta/baritone) (LGPL-3.0, bundled)
-- The [Fabric Team](https://github.com/FabricMC) for Fabric
+CatClient is built on [Meteor Client](https://github.com/MeteorDevelopment/meteor-client) by MeteorDevelopment, licensed under GPL-3.0.
+
+Baritone is bundled for pathing. Credit: [Baritone](https://github.com/cabaletta/baritone) by [Cabaletta](https://github.com/cabaletta) and [WagYourTail](https://github.com/wagyourtail), licensed under LGPL-3.0. The Baritone license notice is in [`licenses/BARITONE-NOTICE.txt`](licenses/BARITONE-NOTICE.txt) and [`licenses/BARITONE-LGPL-3.0.txt`](licenses/BARITONE-LGPL-3.0.txt).
+
+Fabric is provided by the [Fabric Team](https://github.com/FabricMC).
 
 ## License
 
 This project is licensed under the [GNU General Public License v3.0](LICENSE).
 
-If you use **any** code from this project:
-- You must disclose the source of your modified work
-- You must state clearly that you are using code from Meteor Client / CatClient
-- Your application must also be licensed under GPL-3.0
+If you use any code from this project:
+
+- You must disclose the source of your modified work.
+- You must state clearly that you are using code from Meteor Client / CatClient.
+- Your application must also be licensed under GPL-3.0.
+
+## Disclaimer
+
+Using hack clients on servers can get you banned. You are responsible for how you use CatClient.
