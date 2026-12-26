@@ -45,7 +45,7 @@ What it was used for (if any):
 
 ## Testing and checks (required)
 
-Minecraft version / branch:
+Minecraft version: 26.4.1
 Environment: [ ] singleplayer  [ ] multiplayer (server software/version: )
 Other mods loaded, if relevant (Sodium, Iris, Baritone, ...):
 
