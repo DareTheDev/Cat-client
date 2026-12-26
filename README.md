@@ -25,13 +25,13 @@ Minecraft Java Edition **26.4.1**, with Fabric.
 
 Download the build from GitHub Actions:
 
-1. Open the [Build Pull Request](https://github.com/Hamburgerboy15/Cat-client/actions/workflows/pull-request.yml) workflow.
+1. Open the [Build Pull Request](https://github.com/DareTheDev/Cat-client/actions/workflows/pull-request.yml) workflow.
 2. Open the latest run and download the `pull-request-build` artifact.
 3. Use the `catclient` jar from that artifact. Do not use the `-sources` jar.
 
-If a release is published, it will appear on the [Releases](https://github.com/Hamburgerboy15/Cat-client/releases) page.
+If a release is published, it will appear on the [Releases](https://github.com/DareTheDev/Cat-client/releases) page.
 
-The current development work is in [pull request #1](https://github.com/Hamburgerboy15/Cat-client/pull/1).
+The current development work is in [pull request #1](https://github.com/DareTheDev/Cat-client/pull/1).
 
 ## Install
 

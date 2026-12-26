@@ -1,13 +1,13 @@
 # Contributing to CatClient
 
-Maintained by DareTheDev. The repository is [https://github.com/Hamburgerboy15/Cat-client](https://github.com/Hamburgerboy15/Cat-client).
+Maintained by DareTheDev. The repository is [https://github.com/DareTheDev/Cat-client](https://github.com/DareTheDev/Cat-client).
 
 CatClient is based on [Meteor Client](https://github.com/MeteorDevelopment/meteor-client).
 
 ## Building
 
 ```
-git clone https://github.com/Hamburgerboy15/Cat-client
+git clone https://github.com/DareTheDev/Cat-client
 cd Cat-client
 ./gradlew build
 ```
@@ -33,4 +33,4 @@ Contributions are licensed under [GPL-3.0](LICENSE).
 
 ## Questions
 
-Ask on the [Issues](https://github.com/Hamburgerboy15/Cat-client/issues) page.
+Ask on the [Issues](https://github.com/DareTheDev/Cat-client/issues) page.
