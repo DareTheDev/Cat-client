@@ -274,8 +274,8 @@ public class ModulesScreen extends TabScreen {
 
         @Override
         protected void onCalculateWidgetPositions() {
-            double pad = theme.scale(4);
-            double h = theme.scale(40);
+            double pad = theme.scale(8);
+            double h = theme.scale(36);
 
             double x = this.x + pad;
             double y = this.y;

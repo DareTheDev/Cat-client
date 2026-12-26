@@ -62,7 +62,7 @@ public abstract class WView extends WVerticalList {
         super.onCalculateWidgetPositions();
 
         if (moveAfterPositionWidgets) {
-            scroll = Math.clamp(scroll, 0, actualHeight - height);
+            scroll = Math.clamp(scroll, 0, Math.max(0, actualHeight - height));
             targetScroll = scroll;
 
             moveCells(0, -scroll);
@@ -108,7 +108,7 @@ public abstract class WView extends WVerticalList {
             //scroll += Math.round(theme.scale(mouseDelta + mouseDelta * ((height / actualHeight) * 0.7627725)));
             //scroll += Math.round(theme.scale(mouseDelta * (1 / (height / actualHeight))));
             scroll += Math.round(mouseDelta * ((actualHeight - handleHeight() / 2) / height));
-            scroll = Math.clamp(scroll, 0, actualHeight - height);
+            scroll = Math.clamp(scroll, 0, Math.max(0, actualHeight - height));
 
             targetScroll = scroll;
 
@@ -120,7 +120,7 @@ public abstract class WView extends WVerticalList {
     @Override
     public boolean onMouseScrolled(double amount) {
         if (!scrollOnlyWhenMouseOver || mouseOver) {
-            double max = actualHeight - height;
+            double max = Math.max(0, actualHeight - height);
 
             targetScroll -= Math.round(theme.scale(amount * 40));
             targetScroll = Math.clamp(targetScroll, 0, max);
@@ -145,7 +145,7 @@ public abstract class WView extends WVerticalList {
 
     private void updateScroll(double delta) {
         double preScroll = scroll;
-        double max = actualHeight - height;
+        double max = Math.max(0, actualHeight - height);
 
         if (Math.abs(targetScroll - scroll) < 1) scroll = targetScroll;
         else if (targetScroll > scroll) {
@@ -186,7 +186,9 @@ public abstract class WView extends WVerticalList {
     }
 
     protected double handleY() {
-        return y + (height - handleHeight()) * (scroll / (actualHeight - height));
+        double range = actualHeight - height;
+        if (range <= 0) return y;
+        return y + (height - handleHeight()) * (scroll / range);
     }
 
     public boolean isWidgetInView(WWidget widget) {

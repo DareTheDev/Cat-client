@@ -81,6 +81,12 @@ public class ElytraPilotBot extends Module {
         Rotations.rotate(Rotations.getYaw(dest), Rotations.getPitch(dest), 40);
 
         if (!mc.player.isFallFlying()) {
+            if (mc.player.onGround() && mc.player.position().distanceTo(dest) > 24
+                && meteordevelopment.meteorclient.pathing.BaritoneUtils.IS_AVAILABLE
+                && mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() != Items.ELYTRA) {
+                BotSupport.pathTo(target.get());
+                return;
+            }
             if (mc.player.onGround()) mc.player.jumpFromGround();
             else mc.options.keyJump.setDown(true);
             return;

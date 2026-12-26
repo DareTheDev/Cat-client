@@ -15,7 +15,6 @@ import meteordevelopment.meteorclient.gui.tabs.builtin.GuiTab;
 import meteordevelopment.meteorclient.gui.tabs.builtin.HudTab;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.utils.Cell;
-import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.gui.widgets.containers.WContainer;
 import meteordevelopment.meteorclient.gui.widgets.containers.WView;
 import meteordevelopment.meteorclient.gui.widgets.input.WTextBox;
@@ -25,6 +24,10 @@ import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.render.color.Color;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.world.item.ItemStack;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,6 +39,7 @@ import static meteordevelopment.meteorclient.utils.Utils.getWindowWidth;
 
 public class ClickGuiScreen extends TabScreen {
     private final Category startCategory;
+    private WClickRoot rootWidget;
 
     public ClickGuiScreen(GuiTheme theme) {
         this(theme, null);
@@ -48,7 +52,22 @@ public class ClickGuiScreen extends TabScreen {
 
     @Override
     public void initWidgets() {
-        add(new WClickRoot(startCategory));
+        rootWidget = new WClickRoot(startCategory);
+        add(rootWidget);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent input) {
+        boolean handled = super.keyPressed(input);
+        if (rootWidget != null) rootWidget.refreshSearch();
+        return handled;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent input) {
+        boolean handled = super.charTyped(input);
+        if (rootWidget != null) rootWidget.refreshSearch();
+        return handled;
     }
 
     private MeteorGuiTheme catTheme() {
@@ -61,7 +80,9 @@ public class ClickGuiScreen extends TabScreen {
         private String filter = "";
         private WView moduleView;
         private WTextBox searchBox;
+        private WModuleGrid grid;
         private double panelX, panelY, panelW, panelH, sidebarW;
+        private double openAnim;
 
         public WClickRoot(Category startCategory) {
             this.selected = startCategory;
@@ -76,10 +97,8 @@ public class ClickGuiScreen extends TabScreen {
             if (selected == null && !categories.isEmpty()) selected = categories.getFirst();
 
             searchBox = theme.textBox("", "Search modules...");
-            searchBox.action = () -> {
-                filter = searchBox.get().trim().toLowerCase();
-                rebuildModules();
-            };
+            searchBox.action = this::refreshSearch;
+            searchBox.actionOnUnfocused = this::refreshSearch;
             add(searchBox);
 
             moduleView = theme.view();
@@ -89,14 +108,28 @@ public class ClickGuiScreen extends TabScreen {
             rebuildModules();
         }
 
+        private void refreshSearch() {
+            String next = searchBox.get().trim().toLowerCase();
+            if (!next.equals(filter)) {
+                filter = next;
+                rebuildModules();
+                invalidate();
+            }
+        }
+
         private void rebuildModules() {
             moduleView.clear();
+            grid = new WModuleGrid();
+            grid.theme = theme;
             List<Module> modules = new ArrayList<>();
 
             if (!filter.isEmpty()) {
                 for (Module module : Modules.get().getAll()) {
                     if (Config.get().hiddenModules.get().contains(module)) continue;
-                    if (module.title.toLowerCase().contains(filter) || module.name.contains(filter)) modules.add(module);
+                    if (module.title.toLowerCase().contains(filter) || module.name.contains(filter)
+                        || module.description.toLowerCase().contains(filter)) {
+                        modules.add(module);
+                    }
                 }
             } else if (selected != null) {
                 for (Module module : Modules.get().getGroup(selected)) {
@@ -105,9 +138,8 @@ public class ClickGuiScreen extends TabScreen {
             }
 
             modules.sort((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.title, b.title));
-            for (Module module : modules) {
-                moduleView.add(new WModuleCard(module)).expandX();
-            }
+            for (Module module : modules) grid.add(new WModuleCard(module));
+            moduleView.add(grid).expandX();
         }
 
         @Override
@@ -118,23 +150,23 @@ public class ClickGuiScreen extends TabScreen {
 
         @Override
         protected void onCalculateWidgetPositions() {
-            panelW = Math.min(theme.scale(920), width - theme.scale(40));
-            panelH = Math.min(theme.scale(540), height - theme.scale(70));
+            panelW = Math.min(theme.scale(980), width - theme.scale(48));
+            panelH = Math.min(theme.scale(580), height - theme.scale(78));
             panelX = width / 2.0 - panelW / 2.0;
-            panelY = height / 2.0 - panelH / 2.0 + theme.scale(8);
-            sidebarW = theme.scale(188);
+            panelY = height / 2.0 - panelH / 2.0 + theme.scale(10);
+            sidebarW = theme.scale(196);
 
-            double pad = theme.scale(12);
+            double pad = theme.scale(14);
             searchBox.x = panelX + sidebarW + pad;
             searchBox.y = panelY + pad;
             searchBox.width = panelW - sidebarW - pad * 2;
-            searchBox.height = theme.scale(22);
+            searchBox.height = theme.scale(26);
             searchBox.calculateWidgetPositions();
 
             moduleView.x = panelX + sidebarW + pad;
-            moduleView.y = panelY + pad + searchBox.height + theme.scale(10);
+            moduleView.y = panelY + pad + searchBox.height + theme.scale(12);
             moduleView.width = panelW - sidebarW - pad * 2;
-            moduleView.height = panelH - pad * 2 - searchBox.height - theme.scale(10);
+            moduleView.height = panelH - pad * 2 - searchBox.height - theme.scale(12);
             moduleView.calculateWidgetPositions();
 
             for (Cell<?> cell : cells) {
@@ -150,8 +182,8 @@ public class ClickGuiScreen extends TabScreen {
             if (click.button() == MOUSE_BUTTON_LEFT) {
                 double mx = click.x();
                 double my = click.y();
-                double itemH = theme.scale(26);
-                double y = panelY + theme.scale(78);
+                double itemH = theme.scale(28);
+                double y = panelY + theme.scale(86);
 
                 for (Category category : categories) {
                     if (mx >= panelX + theme.scale(10) && mx <= panelX + sidebarW - theme.scale(10)
@@ -166,7 +198,7 @@ public class ClickGuiScreen extends TabScreen {
                     y += itemH + theme.scale(4);
                 }
 
-                double generalY = panelY + panelH - theme.scale(92);
+                double generalY = panelY + panelH - theme.scale(100);
                 if (hit(mx, my, panelX + theme.scale(10), generalY, sidebarW - theme.scale(20), itemH)) {
                     Tabs.get(ConfigTab.class).openScreen(theme);
                     return true;
@@ -191,65 +223,103 @@ public class ClickGuiScreen extends TabScreen {
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             MeteorGuiTheme theme = catTheme();
-            Color overlay = new Color(0, 0, 0, 120);
-            renderer.quad(0, 0, width, height, overlay);
+            openAnim = Math.clamp(openAnim + delta * 8, 0, 1);
 
-            renderer.roundedQuad(panelX, panelY, panelW, panelH, theme.scale(14), new Color(12, 12, 14, 235));
-            renderer.roundedQuad(panelX, panelY, sidebarW, panelH, theme.scale(14), new Color(18, 18, 22, 245));
-            renderer.quad(panelX + sidebarW - theme.scale(14), panelY, theme.scale(14), panelH, new Color(18, 18, 22, 245));
+            renderer.quad(0, 0, width, height, new Color(0, 0, 0, (int) (150 * openAnim)));
+
+            double shadow = theme.scale(10);
+            renderer.roundedQuad(panelX + shadow / 2, panelY + shadow / 2, panelW, panelH, theme.scale(16), new Color(0, 0, 0, 90));
+            renderer.roundedQuad(panelX, panelY, panelW, panelH, theme.scale(16), new Color(14, 14, 16, 242));
+            renderer.roundedQuad(panelX, panelY, sidebarW, panelH, theme.scale(16), new Color(18, 18, 22, 250));
+            renderer.quad(panelX + sidebarW - theme.scale(16), panelY, theme.scale(16), panelH, new Color(18, 18, 22, 250));
 
             renderer.text("CatClient", panelX + theme.scale(16), panelY + theme.scale(16), theme.accentColor.get(), true);
-            renderer.text(MeteorClient.VERSION.toString(), panelX + theme.scale(16), panelY + theme.scale(38), theme.textSecondaryColor.get(), false);
-            renderer.text("MODULES", panelX + theme.scale(16), panelY + theme.scale(60), theme.textSecondaryColor.get(), false);
+            renderer.text("v" + MeteorClient.VERSION, panelX + theme.scale(16), panelY + theme.scale(40), theme.textSecondaryColor.get(), false);
+            renderer.text("MODULES", panelX + theme.scale(16), panelY + theme.scale(66), theme.textSecondaryColor.get(), false);
 
-            double itemH = theme.scale(26);
-            double y = panelY + theme.scale(78);
+            double itemH = theme.scale(28);
+            double y = panelY + theme.scale(86);
             for (Category category : categories) {
                 boolean active = category == selected && filter.isEmpty();
                 boolean hovered = mouseX >= panelX + theme.scale(10) && mouseX <= panelX + sidebarW - theme.scale(10)
                     && mouseY >= y && mouseY <= y + itemH;
                 if (active || hovered) {
                     renderer.roundedQuad(panelX + theme.scale(10), y, sidebarW - theme.scale(20), itemH, theme.scale(8),
-                        active ? theme.accentColor.get() : theme.backgroundColor.get(false, true));
+                        active ? theme.accentColor.get() : new Color(32, 32, 38, 230));
                 }
+
+                ItemStack icon = category.icon.get();
+                if (!icon.isEmpty()) {
+                    renderer.item(icon, (int) (panelX + theme.scale(14)), (int) (y + theme.scale(5)), 1.0f, false);
+                }
+
                 Color text = active ? new Color(20, 16, 12) : theme.textColor.get();
-                renderer.text(category.name, panelX + theme.scale(20), y + theme.scale(6), text, false);
+                renderer.text(category.name, panelX + theme.scale(36), y + theme.scale(7), text, false);
                 y += itemH + theme.scale(4);
             }
 
-            renderer.text("GENERAL", panelX + theme.scale(16), panelY + panelH - theme.scale(112), theme.textSecondaryColor.get(), false);
-            drawGeneral(renderer, mouseX, mouseY, panelY + panelH - theme.scale(92), "Configs");
-            drawGeneral(renderer, mouseX, mouseY, panelY + panelH - theme.scale(62), "GUI");
-            drawGeneral(renderer, mouseX, mouseY, panelY + panelH - theme.scale(32), "HUD");
-
-            String header = !filter.isEmpty() ? "Search" : (selected != null ? selected.name : "Modules");
-            renderer.text(header, panelX + sidebarW + theme.scale(12), panelY + panelH - theme.scale(18), theme.textSecondaryColor.get(), false);
+            renderer.text("GENERAL", panelX + theme.scale(16), panelY + panelH - theme.scale(120), theme.textSecondaryColor.get(), false);
+            drawGeneral(renderer, mouseX, mouseY, panelY + panelH - theme.scale(100), "Configs");
+            drawGeneral(renderer, mouseX, mouseY, panelY + panelH - theme.scale(68), "GUI");
+            drawGeneral(renderer, mouseX, mouseY, panelY + panelH - theme.scale(36), "HUD");
         }
 
         private void drawGeneral(GuiRenderer renderer, double mouseX, double mouseY, double y, String label) {
             MeteorGuiTheme theme = catTheme();
-            double itemH = theme.scale(26);
+            double itemH = theme.scale(28);
             boolean hovered = mouseX >= panelX + theme.scale(10) && mouseX <= panelX + sidebarW - theme.scale(10)
                 && mouseY >= y && mouseY <= y + itemH;
-            if (hovered) renderer.roundedQuad(panelX + theme.scale(10), y, sidebarW - theme.scale(20), itemH, theme.scale(8), theme.backgroundColor.get(false, true));
-            renderer.text(label, panelX + theme.scale(20), y + theme.scale(6), theme.textColor.get(), false);
+            if (hovered) renderer.roundedQuad(panelX + theme.scale(10), y, sidebarW - theme.scale(20), itemH, theme.scale(8), new Color(32, 32, 38, 230));
+            renderer.text(label, panelX + theme.scale(20), y + theme.scale(7), theme.textColor.get(), false);
+        }
+    }
+
+    private class WModuleGrid extends WContainer {
+        @Override
+        protected void onCalculateSize() {
+            double gap = theme.scale(8);
+            double colW = Math.max(theme.scale(240), (width > 0 ? width : theme.scale(700)) / 2.0 - gap);
+            double rowH = theme.scale(58);
+            int rows = (cells.size() + 1) / 2;
+            width = colW * 2 + gap;
+            height = Math.max(rowH, rows * (rowH + gap));
+        }
+
+        @Override
+        protected void onCalculateWidgetPositions() {
+            double gap = theme.scale(8);
+            double colW = (width - gap) / 2.0;
+            double rowH = theme.scale(58);
+
+            for (int i = 0; i < cells.size(); i++) {
+                Cell<?> cell = cells.get(i);
+                int col = i % 2;
+                int row = i / 2;
+                cell.x = x + col * (colW + gap);
+                cell.y = y + row * (rowH + gap);
+                cell.width = colW;
+                cell.height = rowH;
+                cell.alignWidget();
+            }
         }
     }
 
     private class WModuleCard extends WPressable {
         private final Module module;
-        private double anim;
+        private double hoverAnim;
+        private double enabledAnim;
 
         public WModuleCard(Module module) {
             this.module = module;
             this.tooltip = module.description;
-            this.anim = module.isActive() ? 1 : 0;
+            this.enabledAnim = module.isActive() ? 1 : 0;
         }
 
         @Override
         protected void onCalculateSize() {
-            width = theme.scale(320);
-            height = theme.scale(42);
+            GuiTheme t = theme != null ? theme : ClickGuiScreen.this.theme;
+            width = t.scale(280);
+            height = t.scale(58);
         }
 
         @Override
@@ -261,28 +331,46 @@ public class ClickGuiScreen extends TabScreen {
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             MeteorGuiTheme theme = catTheme();
-            anim = Math.clamp(anim + delta * 8 * (module.isActive() ? 1 : -1), 0, 1);
+            hoverAnim = Math.clamp(hoverAnim + delta * 10 * (mouseOver ? 1 : -1), 0, 1);
+            enabledAnim = Math.clamp(enabledAnim + delta * 10 * (module.isActive() ? 1 : -1), 0, 1);
 
-            Color bg = mouseOver ? theme.backgroundColor.get(false, true) : new Color(22, 22, 26, 230);
-            renderer.roundedQuad(this, theme.scale(10), bg);
-            if (anim > 0) {
+            Color bg = new Color(22, 22, 26, 235);
+            if (hoverAnim > 0) bg = new Color(30, 30, 36, 245);
+            renderer.roundedQuad(this, theme.scale(12), bg);
+
+            if (enabledAnim > 0) {
                 Color accent = theme.accentColor.get().copy();
-                accent.a = (int) (40 + 50 * anim);
-                renderer.roundedQuad(this, theme.scale(10), accent);
+                accent.a = (int) (36 + 40 * enabledAnim);
+                renderer.roundedQuad(this, theme.scale(12), accent);
+                renderer.roundedQuad(x, y + theme.scale(10), theme.scale(3), height - theme.scale(20), theme.scale(2), theme.accentColor.get());
             }
 
-            renderer.text(module.title, x + theme.scale(12), y + theme.scale(8), theme.textColor.get(), false);
-            String bind = module.keybind.isSet() ? module.keybind.toString() : "None";
-            renderer.text("Keybind: " + bind, x + theme.scale(12), y + theme.scale(24), theme.textSecondaryColor.get(), false);
+            double textMax = width - theme.scale(56);
+            renderer.text(clip(module.title, textMax), x + theme.scale(14), y + theme.scale(10), module.isActive() ? theme.accentColor.get() : theme.textColor.get(), false);
 
-            double toggleW = theme.scale(28);
-            double toggleH = theme.scale(14);
+            renderer.text(clip(module.description, textMax), x + theme.scale(14), y + theme.scale(28), theme.textSecondaryColor.get(), false);
+
+            String bind = module.keybind.isSet() ? module.keybind.toString() : "Unbound";
+            renderer.text(bind, x + theme.scale(14), y + theme.scale(42), theme.textSecondaryColor.get(), false);
+
+            double toggleW = theme.scale(30);
+            double toggleH = theme.scale(16);
             double toggleX = x + width - theme.scale(12) - toggleW;
             double toggleY = y + height / 2 - toggleH / 2;
-            renderer.roundedQuad(toggleX, toggleY, toggleW, toggleH, toggleH / 2, module.isActive() ? theme.accentColor.get() : new Color(50, 50, 56));
-            double knob = toggleH - theme.scale(3);
-            double knobX = module.isActive() ? toggleX + toggleW - knob - theme.scale(1.5) : toggleX + theme.scale(1.5);
-            renderer.roundedQuad(knobX, toggleY + theme.scale(1.5), knob, knob, knob / 2, theme.textColor.get());
+            Color track = module.isActive() ? theme.accentColor.get() : new Color(48, 48, 54);
+            renderer.roundedQuad(toggleX, toggleY, toggleW, toggleH, toggleH / 2, track);
+            double knob = toggleH - theme.scale(4);
+            double knobX = toggleX + theme.scale(2) + (toggleW - knob - theme.scale(4)) * enabledAnim;
+            renderer.roundedQuad(knobX, toggleY + theme.scale(2), knob, knob, knob / 2, theme.textColor.get());
+        }
+
+        private String clip(String text, double maxWidth) {
+            if (theme.textWidth(text) <= maxWidth) return text;
+            String clipped = text;
+            while (clipped.length() > 1 && theme.textWidth(clipped + "...") > maxWidth) {
+                clipped = clipped.substring(0, clipped.length() - 1);
+            }
+            return clipped + "...";
         }
     }
 }

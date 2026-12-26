@@ -5,7 +5,10 @@
 
 package meteordevelopment.meteorclient.systems.modules.bots;
 
+import baritone.api.BaritoneAPI;
+import baritone.api.utils.BetterBlockPos;
 import meteordevelopment.meteorclient.events.world.TickEvent;
+import meteordevelopment.meteorclient.pathing.BaritoneUtils;
 import meteordevelopment.meteorclient.settings.BlockPosSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
@@ -36,18 +39,29 @@ public class AreaMinerBot extends Module {
     );
 
     private BlockPos current;
+    private boolean usingBaritone;
 
     public AreaMinerBot() {
-        super(Categories.Bots, "area-miner", "Mines out a selected region. Uses Meteor Excavator/Baritone when available.");
+        super(Categories.Bots, "area-miner", "Mines out a selected region with Baritone when it is bundled.");
     }
 
     @Override
     public void onActivate() {
         current = null;
+        usingBaritone = false;
+
+        if (!pos1.get().equals(BlockPos.ZERO) || !pos2.get().equals(BlockPos.ZERO)) {
+            startRegion(pos1.get(), pos2.get());
+            return;
+        }
+
         Excavator excavator = Modules.get().get(Excavator.class);
-        if (excavator != null && pos1.get().equals(BlockPos.ZERO) && pos2.get().equals(BlockPos.ZERO)) {
+        if (excavator != null) {
             excavator.enable();
             info("Select two corners with Excavator, or set pos-1 and pos-2.");
+        } else {
+            error("Set pos-1 and pos-2 first.");
+            toggle();
         }
     }
 
@@ -56,10 +70,36 @@ public class AreaMinerBot extends Module {
         BotSupport.stopPath();
         Excavator excavator = Modules.get().get(Excavator.class);
         if (excavator != null) excavator.disable();
+        usingBaritone = false;
+    }
+
+    private void startRegion(BlockPos a, BlockPos b) {
+        if (BaritoneUtils.IS_AVAILABLE) {
+            BetterBlockPos start = BetterBlockPos.from(a);
+            BetterBlockPos end = BetterBlockPos.from(b);
+            var baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
+            baritone.getSelectionManager().removeAllSelections();
+            baritone.getSelectionManager().addSelection(start, end);
+            baritone.getBuilderProcess().clearArea(start, end);
+            usingBaritone = true;
+            info("Baritone is clearing the selected region.");
+            return;
+        }
+
+        info("Baritone is unavailable, mining the region manually.");
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
+        if (usingBaritone) {
+            if (!BaritoneAPI.getProvider().getPrimaryBaritone().getBuilderProcess().isActive()
+                && !BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().isPathing()) {
+                info("Finished mining the selected region.");
+                toggle();
+            }
+            return;
+        }
+
         if (pos1.get().equals(BlockPos.ZERO) && pos2.get().equals(BlockPos.ZERO)) return;
 
         if (current == null || mc.level.getBlockState(current).isAir()) {

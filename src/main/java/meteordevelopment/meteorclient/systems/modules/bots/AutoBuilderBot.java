@@ -107,7 +107,13 @@ public class AutoBuilderBot extends Module {
         }
 
         if (PlayerUtils.distanceTo(pos) > 4.5) {
-            if (path.get()) BotSupport.pathTo(pos);
+            if (path.get()) {
+                if (!meteordevelopment.meteorclient.pathing.BaritoneUtils.IS_AVAILABLE) {
+                    warning("Baritone is not loaded, cannot path to the next schematic block.");
+                    return;
+                }
+                BotSupport.pathTo(pos);
+            }
             return;
         }
 

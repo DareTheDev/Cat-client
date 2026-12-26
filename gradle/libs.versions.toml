@@ -12,8 +12,6 @@ loom = "1.20-SNAPSHOT"
 errorprone-plugin = "5.2.0"
 
 # Mods
-# Baritone (https://github.com/MeteorDevelopment/baritone)
-baritone = "26.3-SNAPSHOT"
 # Sodium (https://github.com/CaffeineMC/sodium-fabric)
 sodium = "mc26.4-0.9.4-fabric"
 # Lithium (https://github.com/CaffeineMC/lithium-fabric)
@@ -52,7 +50,6 @@ fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-l
 sodium = { module = "maven.modrinth:sodium", version.ref = "sodium" }
 lithium = { module = "maven.modrinth:lithium", version.ref = "lithium" }
 iris = { module = "maven.modrinth:iris", version.ref = "iris" }
-baritone = { module = "meteordevelopment:baritone", version.ref = "baritone" }
 modmenu = { module = "maven.modrinth:modmenu", version.ref = "modmenu" }
 
 # Libraries

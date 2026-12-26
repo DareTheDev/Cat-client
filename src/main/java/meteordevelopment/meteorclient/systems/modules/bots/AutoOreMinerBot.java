@@ -47,6 +47,7 @@ public class AutoOreMinerBot extends Module {
 
         if (ancientDebris.get()) PathManagers.get().mine(Blocks.ANCIENT_DEBRIS);
         else PathManagers.get().mine(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE);
+        info("Baritone is pathing to the selected ores.");
     }
 
     @Override

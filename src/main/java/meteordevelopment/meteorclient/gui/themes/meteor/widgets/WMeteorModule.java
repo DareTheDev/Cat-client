@@ -51,8 +51,8 @@ public class WMeteorModule extends WPressable implements MeteorWidget {
 
         if (titleWidth == 0) titleWidth = theme.textWidth(title);
 
-        width = pad + titleWidth + pad;
-        height = pad + theme.textHeight() + pad;
+        width = Math.max(theme.scale(168), pad + titleWidth + pad + theme.scale(30));
+        height = pad + theme.textHeight() + pad + theme.scale(2);
     }
 
     @Override
@@ -89,15 +89,7 @@ public class WMeteorModule extends WPressable implements MeteorWidget {
         double knobX = module.isActive() ? toggleX + toggleW - knob - theme.scale(1) : toggleX + theme.scale(1);
         renderer.roundedQuad(knobX, toggleY + theme.scale(1), knob, knob, knob / 2, theme.textColor.get());
 
-        double x = this.x + pad;
-        double w = width - pad * 2;
-
-        if (theme.moduleAlignment.get() == AlignmentX.Center) {
-            x += w / 2 - titleWidth / 2;
-        } else if (theme.moduleAlignment.get() == AlignmentX.Right) {
-            x += w - titleWidth;
-        }
-
-        renderer.text(title, x, y + pad, theme.textColor.get(), false);
+        double textX = this.x + pad;
+        renderer.text(title, textX, y + pad, module.isActive() ? theme.accentColor.get() : theme.textColor.get(), false);
     }
 }

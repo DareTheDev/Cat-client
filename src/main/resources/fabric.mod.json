@@ -3,12 +3,13 @@
   "name": "CatClient",
   "id": "catclient",
   "version": "${version}",
-  "description": "CatClient is a Fabric utility client based on Meteor Client.",
+  "description": "CatClient is a Fabric utility client based on Meteor Client. Bundles Baritone (LGPL-3.0) for pathing.",
   "authors": [
     "MineGame159",
     "squidoodly",
     "seasnail",
-    "CatClient (based on Meteor Client)"
+    "CatClient (based on Meteor Client)",
+    "Baritone (LGPL-3.0, bundled)"
   ],
   "contact": {
     "homepage": "https://github.com/Hamburgerboy15/Cat-client",

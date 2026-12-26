@@ -14,7 +14,7 @@
 3. Drop the jar into your Minecraft `mods` folder.
 4. Launch the Fabric profile.
 
-Baritone is bundled with Meteor's pathing integration when available. Credit: [Baritone](https://github.com/cabaletta/baritone) (LGPL-3.0).
+Baritone is bundled inside the CatClient jar, so it does not need to be installed separately. Credit: [Baritone](https://github.com/cabaletta/baritone) (LGPL-3.0). The Baritone license notice is in [`licenses/BARITONE-NOTICE.txt`](licenses/BARITONE-NOTICE.txt) and [`licenses/BARITONE-LGPL-3.0.txt`](licenses/BARITONE-LGPL-3.0.txt).
 
 ## Build
 
@@ -36,7 +36,7 @@ Switch modes in GUI settings (`gui-mode`).
 ## Credits
 
 - [Meteor Development](https://github.com/MeteorDevelopment/meteor-client) for Meteor Client
-- [Cabaletta](https://github.com/cabaletta) and [WagYourTail](https://github.com/wagyourtail) for [Baritone](https://github.com/cabaletta/baritone)
+- [Cabaletta](https://github.com/cabaletta) and [WagYourTail](https://github.com/wagyourtail) for [Baritone](https://github.com/cabaletta/baritone) (LGPL-3.0, bundled)
 - The [Fabric Team](https://github.com/FabricMC) for Fabric
 
 ## License

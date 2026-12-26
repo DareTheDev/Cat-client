@@ -31,7 +31,7 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 public class Hud extends System<Hud> implements Iterable<HudElement> {
     public static final HudGroup GROUP = new HudGroup("CatClient");
 
-    public boolean active;
+    public boolean active = true;
     public Settings settings = new Settings();
 
     public final Map<String, HudElementInfo<?>> infos = new TreeMap<>();
