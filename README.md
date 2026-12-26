@@ -23,13 +23,9 @@ Minecraft Java Edition **26.4.1**, with Fabric.
 
 ## Download
 
-Download the build from GitHub Actions:
+Download CatClient from the [Releases](https://github.com/DareTheDev/Cat-client/releases) page. No GitHub sign-in is required.
 
-1. Open the [Build Pull Request](https://github.com/DareTheDev/Cat-client/actions/workflows/pull-request.yml) workflow.
-2. Open the latest run and download the `pull-request-build` artifact.
-3. Use the `catclient` jar from that artifact. Do not use the `-sources` jar.
-
-If a release is published, it will appear on the [Releases](https://github.com/DareTheDev/Cat-client/releases) page.
+The current pre-release is [CatClient 1.0.0 Beta 1 for Minecraft 26.4.1](https://github.com/DareTheDev/Cat-client/releases/tag/v1.0.0-beta.1). Download [`catclient-26.4.1-local.jar`](https://github.com/DareTheDev/Cat-client/releases/download/v1.0.0-beta.1/catclient-26.4.1-local.jar). Do not use a `-sources` jar.
 
 The current development work is in [pull request #1](https://github.com/DareTheDev/Cat-client/pull/1).
 
