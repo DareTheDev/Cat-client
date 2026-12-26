@@ -45,7 +45,14 @@ import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.invoke.MethodHandles;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 
 public class MeteorClient implements ClientModInitializer {
     public static final String MOD_ID = "catclient";
@@ -94,7 +101,8 @@ public class MeteorClient implements ClientModInitializer {
 
         LOG.info("Initializing {}", NAME);
 
-        // Pre-load
+        // Pre-load. Reuse a previous Meteor profile so saved privacy, friends, and GUI state survive the rename.
+        migrateLegacyProfile();
         if (!FOLDER.exists()) {
             FOLDER.getParentFile().mkdirs();
             FOLDER.mkdir();
@@ -190,5 +198,31 @@ public class MeteorClient implements ClientModInitializer {
 
     public static Identifier identifier(String path) {
         return Identifier.fromNamespaceAndPath(MeteorClient.MOD_ID, path);
+    }
+
+    private static void migrateLegacyProfile() {
+        if (FOLDER.exists()) return;
+
+        Path legacy = FabricLoader.getInstance().getGameDir().resolve("meteor-client");
+        if (!Files.isDirectory(legacy)) return;
+
+        try {
+            Files.walkFileTree(legacy, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
+                    Files.createDirectories(FOLDER.toPath().resolve(legacy.relativize(dir)));
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    Files.copy(file, FOLDER.toPath().resolve(legacy.relativize(file)), StandardCopyOption.COPY_ATTRIBUTES);
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+            LOG.info("Migrated Meteor Client profile data into {}.", FOLDER.getName());
+        } catch (IOException e) {
+            LOG.error("Failed to migrate the previous Meteor Client profile.", e);
+        }
     }
 }

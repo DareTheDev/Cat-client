@@ -1130,6 +1130,9 @@ public class CrystalAura extends Module {
     // Others
 
     private boolean shouldPause(PauseMode process) {
+        AutoCrystal autoCrystal = meteordevelopment.meteorclient.systems.modules.Modules.get().get(AutoCrystal.class);
+        if (autoCrystal != null && autoCrystal.shouldPauseOnEat()) return true;
+
         if (mc.player.isUsingItem() || mc.options.keyUse.isDown()) {
             if (pauseOnUse.get().matches(process)) return true;
         }

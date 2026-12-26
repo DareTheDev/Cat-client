@@ -49,33 +49,39 @@ public class UhcPvpBot extends Module {
 
     @Override
     public void onActivate() {
-        BotSupport.enable(KillAura.class);
+        BotSupport.enable(this, KillAura.class);
         if (heal.get()) {
-            BotSupport.enable(AutoEat.class);
-            BotSupport.enable(AutoGap.class);
+            BotSupport.enable(this, AutoEat.class);
+            BotSupport.enable(this, AutoGap.class);
         }
-        if (traps.get()) BotSupport.enable(AutoWeb.class);
+        if (traps.get()) BotSupport.enable(this, AutoWeb.class);
     }
 
     @Override
     public void onDeactivate() {
-        BotSupport.disable(KillAura.class);
-        BotSupport.disable(BowAimbot.class);
-        if (heal.get()) {
-            BotSupport.disable(AutoEat.class);
-            BotSupport.disable(AutoGap.class);
-        }
-        if (traps.get()) BotSupport.disable(AutoWeb.class);
+        BotSupport.disable(this, AutoEat.class);
+        BotSupport.disable(this, AutoGap.class);
+        BotSupport.releaseAll(this);
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (bows.get() && (mc.player.getMainHandItem().is(Items.BOW) || mc.player.getMainHandItem().is(Items.CROSSBOW))) {
-            BotSupport.disable(KillAura.class);
-            BotSupport.enable(BowAimbot.class);
+        if (heal.get()) {
+            BotSupport.enable(this, AutoEat.class);
+            BotSupport.enable(this, AutoGap.class);
         } else {
-            BotSupport.disable(BowAimbot.class);
-            BotSupport.enable(KillAura.class);
+            BotSupport.disable(this, AutoEat.class);
+            BotSupport.disable(this, AutoGap.class);
+        }
+        if (traps.get()) BotSupport.enable(this, AutoWeb.class);
+        else BotSupport.disable(this, AutoWeb.class);
+
+        if (bows.get() && (mc.player.getMainHandItem().is(Items.BOW) || mc.player.getMainHandItem().is(Items.CROSSBOW))) {
+            BotSupport.disable(this, KillAura.class);
+            BotSupport.enable(this, BowAimbot.class);
+        } else {
+            BotSupport.disable(this, BowAimbot.class);
+            BotSupport.enable(this, KillAura.class);
         }
     }
 }

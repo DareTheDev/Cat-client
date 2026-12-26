@@ -47,24 +47,23 @@ public class CrystalPvpBot extends Module {
 
     @Override
     public void onActivate() {
-        BotSupport.enable(CrystalAura.class);
-        if (totem.get()) BotSupport.enable(AutoTotem.class);
-        if (armor.get()) BotSupport.enable(AutoArmor.class);
-        if (surround.get()) BotSupport.enable(Surround.class);
+        BotSupport.enable(this, CrystalAura.class);
+        if (totem.get()) BotSupport.enable(this, AutoTotem.class);
+        if (armor.get()) BotSupport.enable(this, AutoArmor.class);
+        if (surround.get()) BotSupport.enable(this, Surround.class);
     }
 
     @Override
     public void onDeactivate() {
-        BotSupport.disable(CrystalAura.class);
-        if (totem.get()) BotSupport.disable(AutoTotem.class);
-        if (armor.get()) BotSupport.disable(AutoArmor.class);
-        if (surround.get()) BotSupport.disable(Surround.class);
+        BotSupport.releaseAll(this);
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (totem.get()) BotSupport.enable(AutoTotem.class);
-        if (armor.get()) BotSupport.enable(AutoArmor.class);
-        BotSupport.enable(CrystalAura.class);
+        if (totem.get()) BotSupport.enable(this, AutoTotem.class);
+        else BotSupport.disable(this, AutoTotem.class);
+        if (armor.get()) BotSupport.enable(this, AutoArmor.class);
+        else BotSupport.disable(this, AutoArmor.class);
+        BotSupport.enable(this, CrystalAura.class);
     }
 }

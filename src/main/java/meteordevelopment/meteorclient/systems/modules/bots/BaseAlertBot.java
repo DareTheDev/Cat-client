@@ -33,7 +33,7 @@ public class BaseAlertBot extends Module {
         .build()
     );
 
-    private final Set<BlockPos> seen = new HashSet<>();
+    private final Set<String> seen = new HashSet<>();
     private int timer;
 
     public BaseAlertBot() {
@@ -63,7 +63,7 @@ public class BaseAlertBot extends Module {
                 for (BlockEntity be : chunk.getBlockEntities().values()) {
                     if (!(be instanceof ChestBlockEntity) && !(be instanceof ShulkerBoxBlockEntity)) continue;
                     BlockPos pos = be.getBlockPos();
-                    if (seen.add(pos.immutable())) {
+                    if (seen.add(mc.level.dimension().identifier() + ":" + pos.toShortString())) {
                         found++;
                         if (first == null) first = pos.immutable();
                     }

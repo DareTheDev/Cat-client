@@ -38,21 +38,21 @@ public class VillagerTraderBot extends Module {
 
     @Override
     public void onDeactivate() {
-        BotSupport.stopPath();
+        BotSupport.stopPath(this);
         target = null;
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (target == null || !target.isAlive()) target = findVillager();
+        if (target == null || !target.isAlive() || target.isBaby()) target = findVillager();
         if (target == null) return;
 
         if (PlayerUtils.distanceTo(target) > 3.2) {
-            BotSupport.pathTo(target.blockPosition());
+            BotSupport.pathTo(this, target.blockPosition());
             return;
         }
 
-        BotSupport.stopPath();
+        BotSupport.stopPath(this);
         BotSupport.lookAt(target);
         if (interactTimer++ % 15 != 0) return;
         mc.gameMode.interact(mc.player, target, new EntityHitResult(target), InteractionHand.MAIN_HAND);
@@ -62,7 +62,7 @@ public class VillagerTraderBot extends Module {
         Villager best = null;
         double bestDist = range.get();
         for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof Villager villager) || !villager.isAlive()) continue;
+            if (!(entity instanceof Villager villager) || !villager.isAlive() || villager.isBaby()) continue;
             double dist = PlayerUtils.distanceTo(villager);
             if (dist < bestDist) {
                 bestDist = dist;

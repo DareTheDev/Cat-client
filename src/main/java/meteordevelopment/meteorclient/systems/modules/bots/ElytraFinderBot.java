@@ -47,7 +47,7 @@ public class ElytraFinderBot extends Module {
 
     @Override
     public void onDeactivate() {
-        BotSupport.stopPath();
+        BotSupport.stopPath(this);
     }
 
     @EventHandler
@@ -58,7 +58,7 @@ public class ElytraFinderBot extends Module {
                 toggle();
                 return;
             }
-            BotSupport.pathTo(city);
+            BotSupport.pathTo(this, city);
             return;
         }
 

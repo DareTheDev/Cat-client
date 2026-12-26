@@ -7,7 +7,7 @@ package meteordevelopment.meteorclient.systems.modules.combat;
 
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.systems.modules.bots.BotSupport;
 
 public class SafeAnchor extends Module {
     public SafeAnchor() {
@@ -16,11 +16,11 @@ public class SafeAnchor extends Module {
 
     @Override
     public void onActivate() {
-        Modules.get().get(AnchorAura.class).enable();
+        BotSupport.enable(this, AnchorAura.class);
     }
 
     @Override
     public void onDeactivate() {
-        Modules.get().get(AnchorAura.class).disable();
+        BotSupport.releaseAll(this);
     }
 }

@@ -80,7 +80,7 @@ public class AutoBuilderBot extends Module {
 
     @Override
     public void onDeactivate() {
-        BotSupport.stopPath();
+        BotSupport.stopPath(this);
         schematic = null;
     }
 
@@ -101,8 +101,14 @@ public class AutoBuilderBot extends Module {
 
         Schematic.PlacedBlock next = schematic.blocks.get(index);
         BlockPos pos = origin.offset(next.pos());
-        if (mc.level.getBlockState(pos).is(next.state().getBlock())) {
+        var current = mc.level.getBlockState(pos);
+        if (current.equals(next.state())) {
             index++;
+            return;
+        }
+
+        if (!current.isAir() && current.is(next.state().getBlock())) {
+            if (BlockUtils.canBreak(pos)) BlockUtils.breakBlock(pos, rotate.get());
             return;
         }
 
@@ -112,26 +118,25 @@ public class AutoBuilderBot extends Module {
                     warning("Baritone is not loaded, cannot path to the next schematic block.");
                     return;
                 }
-                BotSupport.pathTo(pos);
+                BotSupport.pathTo(this, pos);
             }
             return;
         }
 
         Item item = next.state().getBlock().asItem();
         if (!(item instanceof BlockItem)) {
+            warning("Skipping unplaceable schematic block %s.", next.state().getBlock());
             index++;
             return;
         }
 
-        FindItemResult found = InvUtils.find(item);
+        FindItemResult found = BotSupport.usable(stack -> stack.is(item));
         if (!found.found()) {
             warning("Missing block: %s", item);
-            index++;
             return;
         }
 
         if (BlockUtils.place(pos, found, rotate.get(), 50)) {
-            index++;
             timer = delay.get();
         }
     }

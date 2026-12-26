@@ -8,6 +8,7 @@ package meteordevelopment.meteorclient.gui.screens;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
+import meteordevelopment.meteorclient.gui.tabs.Tab;
 import meteordevelopment.meteorclient.gui.tabs.TabScreen;
 import meteordevelopment.meteorclient.gui.tabs.Tabs;
 import meteordevelopment.meteorclient.gui.tabs.builtin.ConfigTab;
@@ -42,11 +43,15 @@ public class ClickGuiScreen extends TabScreen {
     private WClickRoot rootWidget;
 
     public ClickGuiScreen(GuiTheme theme) {
-        this(theme, null);
+        this(theme, Tabs.get().getFirst(), null);
     }
 
     public ClickGuiScreen(GuiTheme theme, Category startCategory) {
-        super(theme, Tabs.get().getFirst());
+        this(theme, Tabs.get().getFirst(), startCategory);
+    }
+
+    public ClickGuiScreen(GuiTheme theme, Tab tab, Category startCategory) {
+        super(theme, tab);
         this.startCategory = startCategory;
     }
 
@@ -83,6 +88,7 @@ public class ClickGuiScreen extends TabScreen {
         private WModuleGrid grid;
         private double panelX, panelY, panelW, panelH, sidebarW;
         private double openAnim;
+        private double categoryScroll;
 
         public WClickRoot(Category startCategory) {
             this.selected = startCategory;
@@ -138,8 +144,17 @@ public class ClickGuiScreen extends TabScreen {
             }
 
             modules.sort((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.title, b.title));
-            for (Module module : modules) grid.add(new WModuleCard(module));
+            for (Module module : modules) grid.add(new WModuleCard(module)).expandX();
             moduleView.add(grid).expandX();
+        }
+
+        @Override
+        public void calculateSize() {
+            width = getWindowWidth();
+            height = getWindowHeight();
+            layoutPanel();
+            if (moduleView != null) moduleView.maxHeight = moduleViewportHeight();
+            super.calculateSize();
         }
 
         @Override
@@ -148,26 +163,42 @@ public class ClickGuiScreen extends TabScreen {
             height = getWindowHeight();
         }
 
-        @Override
-        protected void onCalculateWidgetPositions() {
+        private void layoutPanel() {
             panelW = Math.min(theme.scale(980), width - theme.scale(48));
             panelH = Math.min(theme.scale(580), height - theme.scale(78));
             panelX = width / 2.0 - panelW / 2.0;
             panelY = height / 2.0 - panelH / 2.0 + theme.scale(10);
             sidebarW = theme.scale(196);
+        }
+
+        private double moduleViewportHeight() {
+            double pad = theme.scale(14);
+            return panelH - pad * 2 - theme.scale(26) - theme.scale(12);
+        }
+
+        private double categoryListTop() {
+            return panelY + theme.scale(86);
+        }
+
+        private double categoryListBottom() {
+            return panelY + panelH - theme.scale(128);
+        }
+
+        @Override
+        protected void onCalculateWidgetPositions() {
+            layoutPanel();
 
             double pad = theme.scale(14);
             searchBox.x = panelX + sidebarW + pad;
             searchBox.y = panelY + pad;
             searchBox.width = panelW - sidebarW - pad * 2;
             searchBox.height = theme.scale(26);
-            searchBox.calculateWidgetPositions();
 
             moduleView.x = panelX + sidebarW + pad;
             moduleView.y = panelY + pad + searchBox.height + theme.scale(12);
             moduleView.width = panelW - sidebarW - pad * 2;
-            moduleView.height = panelH - pad * 2 - searchBox.height - theme.scale(12);
-            moduleView.calculateWidgetPositions();
+            moduleView.height = moduleViewportHeight();
+            moduleView.maxHeight = moduleView.height;
 
             for (Cell<?> cell : cells) {
                 cell.x = cell.widget().x;
@@ -183,10 +214,12 @@ public class ClickGuiScreen extends TabScreen {
                 double mx = click.x();
                 double my = click.y();
                 double itemH = theme.scale(28);
-                double y = panelY + theme.scale(86);
+                double y = categoryListTop() - categoryScroll;
+                double listBottom = categoryListBottom();
 
                 for (Category category : categories) {
-                    if (mx >= panelX + theme.scale(10) && mx <= panelX + sidebarW - theme.scale(10)
+                    if (y >= categoryListTop() && y + itemH <= listBottom
+                        && mx >= panelX + theme.scale(10) && mx <= panelX + sidebarW - theme.scale(10)
                         && my >= y && my <= y + itemH) {
                         selected = category;
                         filter = "";
@@ -216,6 +249,19 @@ public class ClickGuiScreen extends TabScreen {
             return super.onMouseClicked(click, doubled);
         }
 
+        @Override
+        public boolean onMouseScrolled(double amount) {
+            double mx = mc.mouseHandler.getScaledXPos(mc.getWindow());
+            double my = mc.mouseHandler.getScaledYPos(mc.getWindow());
+            if (mx >= panelX && mx <= panelX + sidebarW && my >= categoryListTop() && my <= categoryListBottom()) {
+                double content = categories.size() * (theme.scale(28) + theme.scale(4));
+                double max = Math.max(0, content - (categoryListBottom() - categoryListTop()));
+                categoryScroll = Math.clamp(categoryScroll - amount * theme.scale(18), 0, max);
+                return true;
+            }
+            return super.onMouseScrolled(amount);
+        }
+
         private boolean hit(double mx, double my, double x, double y, double w, double h) {
             return mx >= x && mx <= x + w && my >= y && my <= y + h;
         }
@@ -238,23 +284,26 @@ public class ClickGuiScreen extends TabScreen {
             renderer.text("MODULES", panelX + theme.scale(16), panelY + theme.scale(66), theme.textSecondaryColor.get(), false);
 
             double itemH = theme.scale(28);
-            double y = panelY + theme.scale(86);
+            double y = categoryListTop() - categoryScroll;
+            double listBottom = categoryListBottom();
             for (Category category : categories) {
-                boolean active = category == selected && filter.isEmpty();
-                boolean hovered = mouseX >= panelX + theme.scale(10) && mouseX <= panelX + sidebarW - theme.scale(10)
-                    && mouseY >= y && mouseY <= y + itemH;
-                if (active || hovered) {
-                    renderer.roundedQuad(panelX + theme.scale(10), y, sidebarW - theme.scale(20), itemH, theme.scale(8),
-                        active ? theme.accentColor.get() : new Color(32, 32, 38, 230));
-                }
+                if (y >= categoryListTop() && y + itemH <= listBottom) {
+                    boolean active = category == selected && filter.isEmpty();
+                    boolean hovered = mouseX >= panelX + theme.scale(10) && mouseX <= panelX + sidebarW - theme.scale(10)
+                        && mouseY >= y && mouseY <= y + itemH;
+                    if (active || hovered) {
+                        renderer.roundedQuad(panelX + theme.scale(10), y, sidebarW - theme.scale(20), itemH, theme.scale(8),
+                            active ? theme.accentColor.get() : new Color(32, 32, 38, 230));
+                    }
 
-                ItemStack icon = category.icon.get();
-                if (!icon.isEmpty()) {
-                    renderer.item(icon, (int) (panelX + theme.scale(14)), (int) (y + theme.scale(5)), 1.0f, false);
-                }
+                    ItemStack icon = category.icon.get();
+                    if (!icon.isEmpty()) {
+                        renderer.item(icon, (int) (panelX + theme.scale(14)), (int) (y + theme.scale(5)), 1.0f, false);
+                    }
 
-                Color text = active ? new Color(20, 16, 12) : theme.textColor.get();
-                renderer.text(category.name, panelX + theme.scale(36), y + theme.scale(7), text, false);
+                    Color text = active ? new Color(20, 16, 12) : theme.textColor.get();
+                    renderer.text(category.name, panelX + theme.scale(36), y + theme.scale(7), text, false);
+                }
                 y += itemH + theme.scale(4);
             }
 

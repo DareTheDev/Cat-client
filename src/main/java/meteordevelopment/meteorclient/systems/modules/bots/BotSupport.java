@@ -21,22 +21,61 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public final class BotSupport {
+    private static final Map<Module, Set<Class<? extends Module>>> leases = new IdentityHashMap<>();
+    private static final Map<Class<? extends Module>, Integer> leaseCounts = new HashMap<>();
+    private static final Map<Class<? extends Module>, Boolean> startedByLease = new HashMap<>();
+    private static Module pathOwner;
+
     private BotSupport() {
     }
 
-    public static void enable(Class<? extends Module> klass) {
+    public static void enable(Module owner, Class<? extends Module> klass) {
         Module module = Modules.get().get(klass);
-        if (module != null) module.enable();
+        if (module == null) return;
+
+        Set<Class<? extends Module>> held = leases.computeIfAbsent(owner, ignored -> new HashSet<>());
+        if (!held.add(klass)) {
+            if (!module.isActive()) module.enable();
+            return;
+        }
+
+        int count = leaseCounts.getOrDefault(klass, 0);
+        if (count == 0) startedByLease.put(klass, !module.isActive());
+        leaseCounts.put(klass, count + 1);
+        if (!module.isActive()) module.enable();
     }
 
-    public static void disable(Class<? extends Module> klass) {
-        Module module = Modules.get().get(klass);
-        if (module != null) module.disable();
+    public static void disable(Module owner, Class<? extends Module> klass) {
+        Set<Class<? extends Module>> held = leases.get(owner);
+        if (held == null || !held.remove(klass)) return;
+
+        int count = leaseCounts.getOrDefault(klass, 1) - 1;
+        if (count <= 0) {
+            leaseCounts.remove(klass);
+            boolean started = startedByLease.getOrDefault(klass, false);
+            startedByLease.remove(klass);
+            Module module = Modules.get().get(klass);
+            if (started && module != null && module.isActive()) module.disable();
+        } else {
+            leaseCounts.put(klass, count);
+        }
+    }
+
+    public static void releaseAll(Module owner) {
+        Set<Class<? extends Module>> held = leases.get(owner);
+        if (held == null) return;
+        for (Class<? extends Module> klass : new ArrayList<>(held)) disable(owner, klass);
+        leases.remove(owner);
     }
 
     public static Player nearestEnemy(double range) {
@@ -66,11 +105,22 @@ public final class BotSupport {
     }
 
     public static boolean hold(Item item) {
-        FindItemResult result = InvUtils.findInHotbar(item);
-        if (!result.found()) result = InvUtils.find(item);
-        if (!result.found()) return false;
-        if (result.isHotbar()) InvUtils.swap(result.slot(), false);
-        return mc.player.getMainHandItem().is(item) || mc.player.getOffhandItem().is(item);
+        if (mc.player.getMainHandItem().is(item)) return true;
+
+        FindItemResult hotbar = InvUtils.findInHotbar(item);
+        if (hotbar.found() && hotbar.isHotbar()) {
+            InvUtils.swap(hotbar.slot(), false);
+            return mc.player.getMainHandItem().is(item);
+        }
+
+        FindItemResult found = InvUtils.find(item);
+        if (!found.found()) return false;
+
+        int dest = mc.player.getInventory().getSelectedSlot();
+        if (found.isOffhand()) InvUtils.move().fromOffhand().toHotbar(dest);
+        else InvUtils.move().from(found.slot()).toHotbar(dest);
+
+        return mc.player.getMainHandItem().is(item);
     }
 
     public static boolean holdAny(Item... items) {
@@ -80,12 +130,27 @@ public final class BotSupport {
         return false;
     }
 
-    public static void pathTo(BlockPos pos) {
+    public static FindItemResult usable(java.util.function.Predicate<net.minecraft.world.item.ItemStack> predicate) {
+        FindItemResult hotbar = InvUtils.findInHotbar(predicate);
+        if (hotbar.found()) return hotbar;
+
+        FindItemResult found = InvUtils.find(predicate);
+        if (!found.found()) return found;
+
+        int dest = mc.player.getInventory().getSelectedSlot();
+        InvUtils.move().from(found.slot()).toHotbar(dest);
+        return InvUtils.findInHotbar(predicate);
+    }
+
+    public static void pathTo(Module owner, BlockPos pos) {
+        pathOwner = owner;
         PathManagers.get().moveTo(pos, false);
     }
 
-    public static void stopPath() {
+    public static void stopPath(Module owner) {
+        if (pathOwner != owner) return;
         PathManagers.get().stop();
+        pathOwner = null;
     }
 
     public static List<BlockPos> findBlocks(Block block, int radius, int limit) {

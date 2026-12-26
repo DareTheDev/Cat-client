@@ -21,23 +21,21 @@ public class SmpPvpBot extends Module {
 
     @Override
     public void onActivate() {
-        BotSupport.enable(KillAura.class);
-        BotSupport.enable(AutoTotem.class);
-        BotSupport.enable(AutoArmor.class);
-        BotSupport.enable(AutoEat.class);
+        BotSupport.enable(this, KillAura.class);
+        BotSupport.enable(this, AutoTotem.class);
+        BotSupport.enable(this, AutoArmor.class);
+        BotSupport.enable(this, AutoEat.class);
     }
 
     @Override
     public void onDeactivate() {
-        BotSupport.disable(KillAura.class);
-        BotSupport.disable(AutoTotem.class);
-        BotSupport.disable(AutoArmor.class);
-        BotSupport.disable(AutoEat.class);
+        BotSupport.disable(this, AutoEat.class);
+        BotSupport.releaseAll(this);
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        BotSupport.enable(KillAura.class);
-        BotSupport.enable(AutoTotem.class);
+        BotSupport.enable(this, KillAura.class);
+        BotSupport.enable(this, AutoTotem.class);
     }
 }

@@ -68,13 +68,20 @@ public class Schematic {
         return schematic;
     }
 
-    private static Schematic fromSponge(CompoundTag tag) {
+    private static Schematic fromSponge(CompoundTag root) throws Exception {
+        CompoundTag tag = root.getCompoundOrEmpty("Schematic");
+        if (tag.isEmpty()) tag = root;
+
+        int version = tag.getIntOr("Version", root.getIntOr("Version", 0));
+        if (version > 3) throw new IllegalArgumentException("Unsupported sponge schematic version " + version);
+
+        CompoundTag blocks = tag.getCompoundOrEmpty("Blocks");
         Schematic schematic = new Schematic();
         schematic.sizeX = tag.getIntOr("Width", tag.getIntOr("width", 0));
         schematic.sizeY = tag.getIntOr("Height", tag.getIntOr("height", 0));
         schematic.sizeZ = tag.getIntOr("Length", tag.getIntOr("length", 0));
 
-        CompoundTag paletteTag = tag.getCompoundOrEmpty("Palette");
+        CompoundTag paletteTag = blocks.isEmpty() ? tag.getCompoundOrEmpty("Palette") : blocks.getCompoundOrEmpty("Palette");
         if (paletteTag.isEmpty()) paletteTag = tag.getCompoundOrEmpty("palette");
 
         Map<Integer, BlockState> palette = new HashMap<>();
@@ -82,7 +89,13 @@ public class Schematic {
             palette.put(paletteTag.getIntOr(key, 0), parseState(key));
         }
 
-        byte[] data = tag.getByteArray("BlockData").orElse(tag.getByteArray("block_data").orElse(new byte[0]));
+        byte[] data = blocks.isEmpty()
+            ? tag.getByteArray("BlockData").orElse(tag.getByteArray("block_data").orElse(new byte[0]))
+            : blocks.getByteArray("Data").orElse(new byte[0]);
+
+        if (schematic.sizeX <= 0 || schematic.sizeY <= 0 || schematic.sizeZ <= 0 || palette.isEmpty() || data.length == 0) {
+            throw new IllegalArgumentException("Schematic is missing size, palette, or block data.");
+        }
         int[] ids = decodeVarInts(data, schematic.sizeX * schematic.sizeY * schematic.sizeZ);
         int i = 0;
         for (int y = 0; y < schematic.sizeY; y++) {
@@ -103,12 +116,16 @@ public class Schematic {
         for (String regionName : regions.keySet()) {
             CompoundTag region = regions.getCompoundOrEmpty(regionName);
             CompoundTag size = region.getCompoundOrEmpty("Size");
-            int sx = Math.abs(size.getIntOr("x", 0));
-            int sy = Math.abs(size.getIntOr("y", 0));
-            int sz = Math.abs(size.getIntOr("z", 0));
-            schematic.sizeX = Math.max(schematic.sizeX, sx);
-            schematic.sizeY = Math.max(schematic.sizeY, sy);
-            schematic.sizeZ = Math.max(schematic.sizeZ, sz);
+            int sizeX = size.getIntOr("x", 0);
+            int sizeY = size.getIntOr("y", 0);
+            int sizeZ = size.getIntOr("z", 0);
+            int sx = Math.abs(sizeX);
+            int sy = Math.abs(sizeY);
+            int sz = Math.abs(sizeZ);
+            CompoundTag position = region.getCompoundOrEmpty("Position");
+            int originX = position.getIntOr("x", 0) + (sizeX < 0 ? sizeX + 1 : 0);
+            int originY = position.getIntOr("y", 0) + (sizeY < 0 ? sizeY + 1 : 0);
+            int originZ = position.getIntOr("z", 0) + (sizeZ < 0 ? sizeZ + 1 : 0);
 
             List<BlockState> palette = readPalette(region.getListOrEmpty("BlockStatePalette"));
             long[] packed = region.getLongArray("BlockStates").orElse(new long[0]);
@@ -133,9 +150,30 @@ public class Schematic {
                 int x = i % sx;
                 int z = (i / sx) % sz;
                 int y = i / (sx * sz);
-                schematic.blocks.add(new PlacedBlock(new BlockPos(x, y, z), state));
+                schematic.blocks.add(new PlacedBlock(new BlockPos(originX + x, originY + y, originZ + z), state));
             }
         }
+
+        if (schematic.blocks.isEmpty()) return schematic;
+
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (PlacedBlock block : schematic.blocks) {
+            minX = Math.min(minX, block.pos().getX());
+            minY = Math.min(minY, block.pos().getY());
+            minZ = Math.min(minZ, block.pos().getZ());
+            maxX = Math.max(maxX, block.pos().getX());
+            maxY = Math.max(maxY, block.pos().getY());
+            maxZ = Math.max(maxZ, block.pos().getZ());
+        }
+
+        for (int i = 0; i < schematic.blocks.size(); i++) {
+            PlacedBlock block = schematic.blocks.get(i);
+            schematic.blocks.set(i, new PlacedBlock(block.pos().offset(-minX, -minY, -minZ), block.state()));
+        }
+        schematic.sizeX = maxX - minX + 1;
+        schematic.sizeY = maxY - minY + 1;
+        schematic.sizeZ = maxZ - minZ + 1;
         return schematic;
     }
 

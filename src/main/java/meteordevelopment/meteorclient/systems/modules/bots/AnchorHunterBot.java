@@ -18,7 +18,9 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class AnchorHunterBot extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -39,13 +41,21 @@ public class AnchorHunterBot extends Module {
         .build()
     );
 
+    private final Set<BlockPos> reported = new HashSet<>();
+
     public AnchorHunterBot() {
         super(Categories.Bots, "anchor-hunter", "Finds respawn anchors and optionally mines them.");
     }
 
     @Override
+    public void onActivate() {
+        reported.clear();
+    }
+
+    @Override
     public void onDeactivate() {
-        BotSupport.stopPath();
+        BotSupport.stopPath(this);
+        reported.clear();
     }
 
     @EventHandler
@@ -55,12 +65,12 @@ public class AnchorHunterBot extends Module {
 
         BlockPos anchor = anchors.getFirst();
         if (!mine.get()) {
-            info("Respawn anchor at %s.", anchor.toShortString());
+            if (reported.add(anchor)) info("Respawn anchor at %s.", anchor.toShortString());
             return;
         }
 
         if (PlayerUtils.distanceTo(anchor) > 4.5) {
-            BotSupport.pathTo(anchor);
+            BotSupport.pathTo(this, anchor);
             return;
         }
 

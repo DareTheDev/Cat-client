@@ -55,13 +55,15 @@ public class ElytraPilotBot extends Module {
     @Override
     public void onActivate() {
         fireworkTimer = 0;
-        BotSupport.enable(ElytraFly.class);
+        BotSupport.enable(this, ElytraFly.class);
     }
 
     @Override
     public void onDeactivate() {
-        BotSupport.disable(ElytraFly.class);
+        BotSupport.releaseAll(this);
+        BotSupport.stopPath(this);
         mc.options.keyJump.setDown(false);
+        mc.options.keyUp.setDown(false);
     }
 
     @EventHandler
@@ -84,23 +86,27 @@ public class ElytraPilotBot extends Module {
             if (mc.player.onGround() && mc.player.position().distanceTo(dest) > 24
                 && meteordevelopment.meteorclient.pathing.BaritoneUtils.IS_AVAILABLE
                 && mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() != Items.ELYTRA) {
-                BotSupport.pathTo(target.get());
+                BotSupport.pathTo(this, target.get());
                 return;
             }
+            BotSupport.stopPath(this);
             if (mc.player.onGround()) mc.player.jumpFromGround();
             else mc.options.keyJump.setDown(true);
             return;
         }
 
+        BotSupport.stopPath(this);
         mc.options.keyJump.setDown(false);
+        mc.options.keyUp.setDown(true);
         if (fireworks.get()) {
             if (fireworkTimer > 0) fireworkTimer--;
             else {
                 FindItemResult rocket = InvUtils.findInHotbar(Items.FIREWORK_ROCKET);
                 if (rocket.found()) {
-                    InvUtils.swap(rocket.slot(), true);
-                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-                    InvUtils.swapBack();
+                    InteractionHand hand = rocket.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+                    if (rocket.isHotbar()) InvUtils.swap(rocket.slot(), true);
+                    mc.gameMode.useItem(mc.player, hand);
+                    if (rocket.isHotbar()) InvUtils.swapBack();
                     fireworkTimer = 30;
                 }
             }

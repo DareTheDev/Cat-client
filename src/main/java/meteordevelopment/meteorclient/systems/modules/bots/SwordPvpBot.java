@@ -10,6 +10,7 @@ import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.combat.Criticals;
+import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.combat.KillAura;
 import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import meteordevelopment.orbit.EventHandler;
@@ -52,6 +53,8 @@ public class SwordPvpBot extends Module {
     private int tapTimer;
     private int strafeTimer;
     private boolean strafeLeft = true;
+    private float lastAttackStrength = 1;
+    private boolean restoreKillAura;
 
     public SwordPvpBot() {
         super(Categories.Bots, "sword-pvp-bot", "Sword PvP helper with Kill Aura, W-taps, strafing, and criticals.");
@@ -59,26 +62,51 @@ public class SwordPvpBot extends Module {
 
     @Override
     public void onActivate() {
-        BotSupport.enable(KillAura.class);
-        if (crits.get()) BotSupport.enable(Criticals.class);
+        BotSupport.enable(this, KillAura.class);
+        if (crits.get()) BotSupport.enable(this, Criticals.class);
         tapTimer = 0;
         strafeTimer = 0;
+        lastAttackStrength = 1;
     }
 
     @Override
     public void onDeactivate() {
-        BotSupport.disable(KillAura.class);
-        if (crits.get()) BotSupport.disable(Criticals.class);
-        mc.options.keyUp.setDown(false);
-        mc.options.keyLeft.setDown(false);
-        mc.options.keyRight.setDown(false);
+        BotSupport.releaseAll(this);
+        if (restoreKillAura) {
+            KillAura aura = Modules.get().get(KillAura.class);
+            if (aura != null && !aura.isActive()) aura.enable();
+            restoreKillAura = false;
+        }
+        releaseMovement();
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        BotSupport.holdAny(Items.DIAMOND_SWORD, Items.NETHERITE_SWORD, Items.IRON_SWORD);
+        if (crits.get()) BotSupport.enable(this, Criticals.class);
+        else BotSupport.disable(this, Criticals.class);
+
+        if (!BotSupport.holdAny(Items.DIAMOND_SWORD, Items.NETHERITE_SWORD, Items.IRON_SWORD, Items.STONE_SWORD, Items.GOLDEN_SWORD, Items.WOODEN_SWORD)) {
+            KillAura aura = Modules.get().get(KillAura.class);
+            if (aura != null && aura.isActive()) {
+                aura.disable();
+                restoreKillAura = true;
+            }
+            releaseMovement();
+            return;
+        }
+        if (restoreKillAura) {
+            KillAura aura = Modules.get().get(KillAura.class);
+            if (aura != null && !aura.isActive()) aura.enable();
+            restoreKillAura = false;
+        } else {
+            BotSupport.enable(this, KillAura.class);
+        }
+
         Player target = BotSupport.nearestEnemy(range.get() + 2);
-        if (target == null) return;
+        if (target == null) {
+            releaseMovement();
+            return;
+        }
 
         BotSupport.lookAt(target);
         mc.options.keyUp.setDown(PlayerUtils.distanceTo(target) > 2.4);
@@ -91,15 +119,27 @@ public class SwordPvpBot extends Module {
             }
             mc.options.keyLeft.setDown(strafeLeft);
             mc.options.keyRight.setDown(!strafeLeft);
+        } else {
+            mc.options.keyLeft.setDown(false);
+            mc.options.keyRight.setDown(false);
         }
 
-        if (wTap.get() && mc.player.getAttackStrengthScale(0.5f) > 0.9f && PlayerUtils.distanceTo(target) <= range.get()) {
+        float strength = mc.player.getAttackStrengthScale(0.5f);
+        if (wTap.get() && tapTimer == 0 && lastAttackStrength > 0.9f && strength < 0.2f) {
             tapTimer = 2;
         }
+        lastAttackStrength = strength;
+
         if (tapTimer > 0) {
             mc.options.keyUp.setDown(false);
             tapTimer--;
             if (tapTimer == 0) mc.player.setSprinting(true);
         }
+    }
+
+    private void releaseMovement() {
+        mc.options.keyUp.setDown(false);
+        mc.options.keyLeft.setDown(false);
+        mc.options.keyRight.setDown(false);
     }
 }

@@ -11,6 +11,7 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.systems.modules.bots.BotSupport;
 import meteordevelopment.meteorclient.systems.modules.world.Ambience;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 
@@ -21,6 +22,7 @@ public class CustomSky extends Module {
         .name("color")
         .description("Sky color.")
         .defaultValue(new SettingColor(232, 160, 74))
+        .onChanged(this::applyColor)
         .build()
     );
 
@@ -32,12 +34,17 @@ public class CustomSky extends Module {
     public void onActivate() {
         Ambience ambience = Modules.get().get(Ambience.class);
         ambience.customSkyColor.set(true);
-        ambience.overworldSkyColor.set(color.get());
-        ambience.enable();
+        Modules.get().get(Ambience.class).overworldSkyColor.set(color.get());
+        BotSupport.enable(this, Ambience.class);
     }
 
     @Override
     public void onDeactivate() {
-        Modules.get().get(Ambience.class).disable();
+        BotSupport.releaseAll(this);
+    }
+
+    private void applyColor(SettingColor value) {
+        if (!isActive()) return;
+        Modules.get().get(Ambience.class).overworldSkyColor.set(value);
     }
 }

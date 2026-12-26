@@ -6,6 +6,7 @@
 package meteordevelopment.meteorclient.systems.modules.bots;
 
 import baritone.api.BaritoneAPI;
+import baritone.api.selection.ISelection;
 import baritone.api.utils.BetterBlockPos;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.pathing.BaritoneUtils;
@@ -40,6 +41,10 @@ public class AreaMinerBot extends Module {
 
     private BlockPos current;
     private boolean usingBaritone;
+    private boolean startedExcavator;
+    private boolean sawBaritoneWork;
+    private int baritoneWait;
+    private ISelection[] previousSelections;
 
     public AreaMinerBot() {
         super(Categories.Bots, "area-miner", "Mines out a selected region with Baritone when it is bundled.");
@@ -49,6 +54,10 @@ public class AreaMinerBot extends Module {
     public void onActivate() {
         current = null;
         usingBaritone = false;
+        startedExcavator = false;
+        sawBaritoneWork = false;
+        baritoneWait = 0;
+        previousSelections = null;
 
         if (!pos1.get().equals(BlockPos.ZERO) || !pos2.get().equals(BlockPos.ZERO)) {
             startRegion(pos1.get(), pos2.get());
@@ -57,7 +66,8 @@ public class AreaMinerBot extends Module {
 
         Excavator excavator = Modules.get().get(Excavator.class);
         if (excavator != null) {
-            excavator.enable();
+            BotSupport.enable(this, Excavator.class);
+            startedExcavator = true;
             info("Select two corners with Excavator, or set pos-1 and pos-2.");
         } else {
             error("Set pos-1 and pos-2 first.");
@@ -67,10 +77,24 @@ public class AreaMinerBot extends Module {
 
     @Override
     public void onDeactivate() {
-        BotSupport.stopPath();
-        Excavator excavator = Modules.get().get(Excavator.class);
-        if (excavator != null) excavator.disable();
+        BotSupport.stopPath(this);
+        if (usingBaritone && BaritoneUtils.IS_AVAILABLE) {
+            BaritoneAPI.getProvider().getPrimaryBaritone().getBuilderProcess().onLostControl();
+        }
+        if (startedExcavator) BotSupport.releaseAll(this);
+        restoreSelections();
         usingBaritone = false;
+        startedExcavator = false;
+    }
+
+    private void restoreSelections() {
+        if (previousSelections == null || !BaritoneUtils.IS_AVAILABLE) return;
+        var manager = BaritoneAPI.getProvider().getPrimaryBaritone().getSelectionManager();
+        manager.removeAllSelections();
+        for (ISelection selection : previousSelections) {
+            manager.addSelection(selection.pos1(), selection.pos2());
+        }
+        previousSelections = null;
     }
 
     private void startRegion(BlockPos a, BlockPos b) {
@@ -78,10 +102,13 @@ public class AreaMinerBot extends Module {
             BetterBlockPos start = BetterBlockPos.from(a);
             BetterBlockPos end = BetterBlockPos.from(b);
             var baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
+            previousSelections = baritone.getSelectionManager().getSelections();
             baritone.getSelectionManager().removeAllSelections();
             baritone.getSelectionManager().addSelection(start, end);
             baritone.getBuilderProcess().clearArea(start, end);
             usingBaritone = true;
+            sawBaritoneWork = false;
+            baritoneWait = 0;
             info("Baritone is clearing the selected region.");
             return;
         }
@@ -92,11 +119,19 @@ public class AreaMinerBot extends Module {
     @EventHandler
     private void onTick(TickEvent.Pre event) {
         if (usingBaritone) {
-            if (!BaritoneAPI.getProvider().getPrimaryBaritone().getBuilderProcess().isActive()
-                && !BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().isPathing()) {
-                info("Finished mining the selected region.");
-                toggle();
+            var baritone = BaritoneAPI.getProvider().getPrimaryBaritone();
+            boolean busy = baritone.getBuilderProcess().isActive() || baritone.getPathingBehavior().isPathing();
+            if (busy) {
+                sawBaritoneWork = true;
+                return;
             }
+
+            baritoneWait++;
+            if (!sawBaritoneWork && baritoneWait < 20) return;
+
+            if (regionClear()) info("Finished mining the selected region.");
+            else warning("Area mining stopped before the selected region was cleared.");
+            toggle();
             return;
         }
 
@@ -112,11 +147,29 @@ public class AreaMinerBot extends Module {
         }
 
         if (PlayerUtils.distanceTo(current) > 4.5) {
-            BotSupport.pathTo(current);
+            BotSupport.pathTo(this, current);
             return;
         }
 
         BlockUtils.breakBlock(current, true);
+    }
+
+    private boolean regionClear() {
+        BlockPos min = new BlockPos(
+            Math.min(pos1.get().getX(), pos2.get().getX()),
+            Math.min(pos1.get().getY(), pos2.get().getY()),
+            Math.min(pos1.get().getZ(), pos2.get().getZ())
+        );
+        BlockPos max = new BlockPos(
+            Math.max(pos1.get().getX(), pos2.get().getX()),
+            Math.max(pos1.get().getY(), pos2.get().getY()),
+            Math.max(pos1.get().getZ(), pos2.get().getZ())
+        );
+
+        for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
+            if (!mc.level.getBlockState(pos).isAir() && BlockUtils.canBreak(pos)) return false;
+        }
+        return true;
     }
 
     private BlockPos nextBlock() {

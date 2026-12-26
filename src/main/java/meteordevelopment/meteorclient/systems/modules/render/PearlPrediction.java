@@ -7,7 +7,7 @@ package meteordevelopment.meteorclient.systems.modules.render;
 
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.systems.modules.bots.BotSupport;
 
 public class PearlPrediction extends Module {
     public PearlPrediction() {
@@ -16,11 +16,11 @@ public class PearlPrediction extends Module {
 
     @Override
     public void onActivate() {
-        Modules.get().get(Trajectories.class).enable();
+        BotSupport.enable(this, Trajectories.class);
     }
 
     @Override
     public void onDeactivate() {
-        Modules.get().get(Trajectories.class).disable();
+        BotSupport.releaseAll(this);
     }
 }

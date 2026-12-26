@@ -89,7 +89,13 @@ public class WMeteorModule extends WPressable implements MeteorWidget {
         double knobX = module.isActive() ? toggleX + toggleW - knob - theme.scale(1) : toggleX + theme.scale(1);
         renderer.roundedQuad(knobX, toggleY + theme.scale(1), knob, knob, knob / 2, theme.textColor.get());
 
+        double textArea = width - pad - toggleW - pad * 2;
         double textX = this.x + pad;
+        if (theme.moduleAlignment.get() == AlignmentX.Center) {
+            textX = this.x + pad + Math.max(0, (textArea - titleWidth) / 2.0);
+        } else if (theme.moduleAlignment.get() == AlignmentX.Right) {
+            textX = this.x + pad + Math.max(0, textArea - titleWidth);
+        }
         renderer.text(title, textX, y + pad, module.isActive() ? theme.accentColor.get() : theme.textColor.get(), false);
     }
 }

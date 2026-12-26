@@ -7,7 +7,7 @@ package meteordevelopment.meteorclient.systems.modules.render;
 
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.systems.modules.bots.BotSupport;
 
 public class PlayerESP extends Module {
     public PlayerESP() {
@@ -16,11 +16,11 @@ public class PlayerESP extends Module {
 
     @Override
     public void onActivate() {
-        Modules.get().get(ESP.class).enable();
+        BotSupport.enable(this, ESP.class);
     }
 
     @Override
     public void onDeactivate() {
-        Modules.get().get(ESP.class).disable();
+        BotSupport.releaseAll(this);
     }
 }

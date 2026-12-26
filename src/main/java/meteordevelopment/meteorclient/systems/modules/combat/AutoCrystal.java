@@ -8,7 +8,7 @@ package meteordevelopment.meteorclient.systems.modules.combat;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.meteorclient.systems.modules.bots.BotSupport;
 
 public class AutoCrystal extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -26,12 +26,12 @@ public class AutoCrystal extends Module {
 
     @Override
     public void onActivate() {
-        Modules.get().get(CrystalAura.class).enable();
+        BotSupport.enable(this, CrystalAura.class);
     }
 
     @Override
     public void onDeactivate() {
-        Modules.get().get(CrystalAura.class).disable();
+        BotSupport.releaseAll(this);
     }
 
     public boolean shouldPauseOnEat() {

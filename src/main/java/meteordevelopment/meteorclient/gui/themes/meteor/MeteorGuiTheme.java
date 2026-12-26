@@ -413,7 +413,7 @@ public class MeteorGuiTheme extends GuiTheme {
 
     @Override
     public TabScreen modulesScreen() {
-        if (guiMode.get() == GuiMode.ClickGui) return new ClickGuiScreen(this);
+        if (guiMode.get() == GuiMode.ClickGui) return new ClickGuiScreen(this, meteordevelopment.meteorclient.gui.tabs.Tabs.get(meteordevelopment.meteorclient.gui.tabs.builtin.ModulesTab.class), null);
         return new ModulesScreen(this);
     }
 

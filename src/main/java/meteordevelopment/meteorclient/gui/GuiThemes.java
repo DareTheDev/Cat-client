@@ -36,17 +36,33 @@ public class GuiThemes {
 
     @PostInit
     public static void postInit() {
+        migrateLegacyTheme();
+
         if (FILE.exists()) {
             try {
                 CompoundTag tag = NbtIo.read(FILE.toPath());
 
-                if (tag != null) select(tag.getStringOr("currentTheme", ""));
+                if (tag != null) {
+                    String saved = tag.getStringOr("currentTheme", "");
+                    select(saved.equals("Meteor") ? "Cat" : saved);
+                }
             } catch (IOException e) {
                 e.printStackTrace();
             }
         }
 
         if (theme == null) select("Cat");
+    }
+
+    private static void migrateLegacyTheme() {
+        File legacy = new File(THEMES_FOLDER, "Meteor.nbt");
+        File current = new File(THEMES_FOLDER, "Cat.nbt");
+        if (legacy.exists() && !current.exists()) {
+            THEMES_FOLDER.mkdirs();
+            if (!legacy.renameTo(current)) {
+                MeteorClient.LOG.warn("Could not rename Meteor.nbt to Cat.nbt.");
+            }
+        }
     }
 
     public static void add(GuiTheme theme) {

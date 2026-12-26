@@ -14,8 +14,7 @@
   "contact": {
     "homepage": "https://github.com/Hamburgerboy15/Cat-client",
     "issues": "https://github.com/Hamburgerboy15/Cat-client/issues",
-    "sources": "https://github.com/Hamburgerboy15/Cat-client",
-    "discord": "https://github.com/MeteorDevelopment/meteor-client"
+    "sources": "https://github.com/Hamburgerboy15/Cat-client"
   },
   "license": "GPL-3.0",
   "icon": "assets/catclient/icon.png",
@@ -41,11 +40,6 @@
     "catclient:build_number": "${build_number}",
     "catclient:color": "232,160,74",
     "catclient:commit": "${commit}",
-    "modmenu": {
-      "links": {
-        "modmenu.discord": "https://github.com/MeteorDevelopment/meteor-client"
-      }
-    },
     "badoptimizations:cache_hooks": {
       "lightmap": "meteordevelopment.meteorclient.modintegration.BadOptimizationsHook"
     }

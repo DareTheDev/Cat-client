@@ -20,7 +20,7 @@ public interface MeteorWidget extends BaseWidget {
         double s = theme.scale(2);
 
         double radius = theme.scale(6);
-        renderer.roundedQuad(widget.x, widget.y, widget.width, widget.height, radius, outlineColor);
+        renderer.roundedOutline(widget.x, widget.y, widget.width, widget.height, radius, s, outlineColor);
         renderer.roundedQuad(widget.x + s, widget.y + s, widget.width - s * 2, widget.height - s * 2, Math.max(0, radius - s), backgroundColor);
     }
 

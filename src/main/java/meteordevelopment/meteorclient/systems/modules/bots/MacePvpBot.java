@@ -36,21 +36,27 @@ public class MacePvpBot extends Module {
 
     @Override
     public void onActivate() {
-        BotSupport.enable(AutoTotem.class);
+        BotSupport.enable(this, AutoTotem.class);
     }
 
     @Override
     public void onDeactivate() {
-        BotSupport.disable(AutoTotem.class);
-        mc.options.keyJump.setDown(false);
-        mc.options.keyUp.setDown(false);
+        BotSupport.releaseAll(this);
+        releaseMovement();
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        BotSupport.hold(Items.MACE);
+        if (!BotSupport.hold(Items.MACE)) {
+            releaseMovement();
+            return;
+        }
+
         Player target = BotSupport.nearestEnemy(range.get() + 3);
-        if (target == null) return;
+        if (target == null) {
+            releaseMovement();
+            return;
+        }
 
         BotSupport.lookAt(target);
         mc.options.keyUp.setDown(PlayerUtils.distanceTo(target) > 2.2);
@@ -59,9 +65,14 @@ public class MacePvpBot extends Module {
             mc.player.jumpFromGround();
         }
 
-        if (!mc.player.onGround() && mc.player.fallDistance > 1.5 && PlayerUtils.distanceTo(target) <= range.get()) {
+        if (PlayerUtils.distanceTo(target) <= range.get() && mc.player.getAttackStrengthScale(0.5f) > 0.9f) {
             mc.gameMode.attack(mc.player, target);
             mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getMainHandItem().getAttackAnimation(), false);
         }
+    }
+
+    private void releaseMovement() {
+        mc.options.keyJump.setDown(false);
+        mc.options.keyUp.setDown(false);
     }
 }

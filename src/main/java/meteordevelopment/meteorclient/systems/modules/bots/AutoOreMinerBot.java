@@ -14,7 +14,12 @@ import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.world.InfinityMiner;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+
+import java.util.List;
 
 public class AutoOreMinerBot extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -26,6 +31,11 @@ public class AutoOreMinerBot extends Module {
         .build()
     );
 
+    private List<Block> previousBlocks;
+    private List<Item> previousItems;
+    private boolean changedMinerTargets;
+    private boolean startedMine;
+
     public AutoOreMinerBot() {
         super(Categories.Bots, "auto-ore-miner", "Mines diamonds or ancient debris using Baritone/Infinity Miner.");
     }
@@ -34,8 +44,18 @@ public class AutoOreMinerBot extends Module {
     public void onActivate() {
         InfinityMiner miner = Modules.get().get(InfinityMiner.class);
         if (miner != null) {
-            miner.enable();
-            info("Started Infinity Miner. Configure its target blocks for safer routes.");
+            previousBlocks = List.copyOf(miner.targetBlocks.get());
+            previousItems = List.copyOf(miner.targetItems.get());
+            if (ancientDebris.get()) {
+                miner.targetBlocks.set(List.of(Blocks.ANCIENT_DEBRIS));
+                miner.targetItems.set(List.of(Items.ANCIENT_DEBRIS));
+            } else {
+                miner.targetBlocks.set(List.of(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE));
+                miner.targetItems.set(List.of(Items.DIAMOND));
+            }
+            changedMinerTargets = true;
+            BotSupport.enable(this, InfinityMiner.class);
+            info("Started Infinity Miner for %s.", ancientDebris.get() ? "ancient debris" : "diamonds");
             return;
         }
 
@@ -47,13 +67,22 @@ public class AutoOreMinerBot extends Module {
 
         if (ancientDebris.get()) PathManagers.get().mine(Blocks.ANCIENT_DEBRIS);
         else PathManagers.get().mine(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE);
+        startedMine = true;
         info("Baritone is pathing to the selected ores.");
     }
 
     @Override
     public void onDeactivate() {
         InfinityMiner miner = Modules.get().get(InfinityMiner.class);
-        if (miner != null) miner.disable();
-        BotSupport.stopPath();
+        BotSupport.releaseAll(this);
+        if (miner != null && changedMinerTargets) {
+            miner.targetBlocks.set(previousBlocks);
+            miner.targetItems.set(previousItems);
+            changedMinerTargets = false;
+        }
+        if (startedMine) {
+            PathManagers.get().stop();
+            startedMine = false;
+        }
     }
 }

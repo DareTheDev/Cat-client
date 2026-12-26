@@ -37,26 +37,33 @@ public class TreeFarmerBot extends Module {
         super(Categories.Bots, "tree-farmer", "Chops nearby trees and replants saplings.");
     }
 
+    @Override
+    public void onDeactivate() {
+        BotSupport.stopPath(this);
+    }
+
     @EventHandler
     private void onTick(TickEvent.Pre event) {
         BlockPos log = findLog();
         if (log != null) {
             if (PlayerUtils.distanceTo(log) > 4.5) {
-                BotSupport.pathTo(log);
+                BotSupport.pathTo(this, log);
                 return;
             }
+            BotSupport.stopPath(this);
             BlockUtils.breakBlock(log, true);
             return;
         }
 
         BlockPos dirt = findPlantSpot();
         if (dirt == null) return;
-        FindItemResult sapling = InvUtils.find(stack -> stack.is(ItemTags.SAPLINGS));
+        FindItemResult sapling = BotSupport.usable(stack -> stack.is(ItemTags.SAPLINGS));
         if (!sapling.found()) return;
         if (PlayerUtils.distanceTo(dirt) > 4.5) {
-            BotSupport.pathTo(dirt);
+            BotSupport.pathTo(this, dirt);
             return;
         }
+        BotSupport.stopPath(this);
         BlockUtils.place(dirt.above(), sapling, true, 50);
     }
 
