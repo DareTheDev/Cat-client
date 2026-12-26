@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Discord
-    url: https://meteorclient.com/discord
-    about: Join our discord for faster support on smaller issues.
+  - name: Issues
+    url: https://github.com/Hamburgerboy15/Cat-client/issues
+    about: Open an issue for CatClient questions, bugs, and suggestions.

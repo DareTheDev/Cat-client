@@ -1,5 +1,5 @@
 name: Crash
-description: Report a crash to help us improve Meteor.
+description: Report a crash to help improve CatClient.
 labels: [ crash ]
 body:
   - type: textarea
@@ -20,17 +20,17 @@ body:
     validations:
         required: true
   - type: input
-    id: meteor-version
+    id: catclient-version
     attributes:
-      label: Meteor Version
-      placeholder: Meteor X.Y.Z (or X.Y.Z-build_number)
+      label: CatClient Version
+      placeholder: CatClient 26.4.1
     validations:
       required: true
   - type: input
     id: mc-version
     attributes:
       label: Minecraft Version
-      placeholder: MC X.Y.Z
+      placeholder: 26.4.1
     validations:
       required: true
   - type: dropdown
@@ -52,5 +52,5 @@ body:
             This crash wasn't already reported (I have searched crash reports on GitHub).
           required: true
         - label: |
-            This is a valid crash (I am able to reproduce this on the latest dev build).
+            This is a valid crash (I am able to reproduce this on the latest build).
           required: true
