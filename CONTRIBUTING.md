@@ -1,6 +1,6 @@
 # Contributing to CatClient
 
-CatClient is maintained by [@Hamburgerboy15](https://github.com/Hamburgerboy15). The repository is [https://github.com/Hamburgerboy15/Cat-client](https://github.com/Hamburgerboy15/Cat-client).
+Maintained by DareTheDev. The repository is [https://github.com/Hamburgerboy15/Cat-client](https://github.com/Hamburgerboy15/Cat-client).
 
 CatClient is based on [Meteor Client](https://github.com/MeteorDevelopment/meteor-client).
 
