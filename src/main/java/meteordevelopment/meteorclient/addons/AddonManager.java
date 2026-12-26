@@ -31,12 +31,12 @@ public class AddonManager {
 
                 @Override
                 public String getWebsite() {
-                    return "https://github.com/Hamburgerboy15/Cat-client";
+                    return "https://github.com/DareTheDev/Cat-client";
                 }
 
                 @Override
                 public GithubRepo getRepo() {
-                    return new GithubRepo("Hamburgerboy15", "Cat-client");
+                    return new GithubRepo("DareTheDev", "Cat-client");
                 }
 
                 @Override

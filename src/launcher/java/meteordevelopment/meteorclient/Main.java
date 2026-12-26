@@ -31,7 +31,7 @@ public class Main {
 
         switch (option) {
             case 0:
-                getOS().open("https://github.com/Hamburgerboy15/Cat-client");
+                getOS().open("https://github.com/DareTheDev/Cat-client");
                 break;
             case 1: {
                 File mods = new File(getModsFolder());
