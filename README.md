@@ -1,7 +1,3 @@
-<p align="center">
-<img src="src/main/resources/assets/catclient/icon.png" alt="CatClient logo" width="15%"/>
-</p>
-
 <h1 align="center">CatClient</h1>
 <p align="center">A Fabric utility client for Minecraft Java Edition, based on Meteor Client.</p>
 
