@@ -68,7 +68,7 @@ public class Config extends System<Config> {
 
     public final Setting<Boolean> titleScreenSplashes = sgVisual.add(new BoolSetting.Builder()
         .name("title-screen-splashes")
-        .description("Show Meteor splash texts on title screen")
+        .description("Show CatClient splash texts on title screen")
         .defaultValue(true)
         .build()
     );
@@ -76,7 +76,7 @@ public class Config extends System<Config> {
     public final Setting<Boolean> customWindowTitle = sgVisual.add(new BoolSetting.Builder()
         .name("custom-window-title")
         .description("Show custom text in the window title.")
-        .defaultValue(false)
+        .defaultValue(true)
         .onModuleActivated(_ -> mc.updateTitle())
         .onChanged(_ -> mc.updateTitle())
         .build()
@@ -86,7 +86,7 @@ public class Config extends System<Config> {
         .name("window-title-text")
         .description("The text it displays in the window title.")
         .visible(customWindowTitle::get)
-        .defaultValue("Minecraft {mc_version} - {meteor.name} {meteor.version}")
+        .defaultValue("Minecraft {mc_version} - CatClient {meteor.version}")
         .onChanged(_ -> mc.updateTitle())
         .build()
     );
@@ -167,7 +167,7 @@ public class Config extends System<Config> {
 
     public final Setting<Boolean> chatFeedback = sgChat.add(new BoolSetting.Builder()
         .name("chat-feedback")
-        .description("Sends chat feedback when meteor performs certain actions.")
+        .description("Sends chat feedback when CatClient performs certain actions.")
         .defaultValue(true)
         .build()
     );

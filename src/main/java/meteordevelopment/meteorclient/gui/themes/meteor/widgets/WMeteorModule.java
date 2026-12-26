@@ -72,12 +72,22 @@ public class WMeteorModule extends WPressable implements MeteorWidget {
         animationProgress2 += delta * 6 * (module.isActive() ? 1 : -1);
         animationProgress2 = Math.clamp(animationProgress2, 0, 1);
 
+        renderer.roundedQuad(x + theme.scale(2), y + theme.scale(1), width - theme.scale(4), height - theme.scale(2), theme.scale(6), theme.backgroundColor.get(pressed, mouseOver));
         if (animationProgress1 > 0) {
-            renderer.quad(x, y, width * animationProgress1, height, theme.moduleBackground.get());
+            renderer.roundedQuad(x + theme.scale(2), y + theme.scale(1), (width - theme.scale(4)) * animationProgress1, height - theme.scale(2), theme.scale(6), theme.moduleBackground.get());
         }
         if (animationProgress2 > 0) {
-            renderer.quad(x, y + height * (1 - animationProgress2), theme.scale(2), height * animationProgress2, theme.accentColor.get());
+            renderer.roundedQuad(x + theme.scale(2), y + height * (1 - animationProgress2), theme.scale(3), height * animationProgress2, theme.scale(2), theme.accentColor.get());
         }
+
+        double toggleW = theme.scale(22);
+        double toggleH = theme.scale(12);
+        double toggleX = x + width - pad - toggleW;
+        double toggleY = y + height / 2 - toggleH / 2;
+        renderer.roundedQuad(toggleX, toggleY, toggleW, toggleH, toggleH / 2, module.isActive() ? theme.accentColor.get() : theme.backgroundColor.get(false, true));
+        double knob = toggleH - theme.scale(2);
+        double knobX = module.isActive() ? toggleX + toggleW - knob - theme.scale(1) : toggleX + theme.scale(1);
+        renderer.roundedQuad(knobX, toggleY + theme.scale(1), knob, knob, knob / 2, theme.textColor.get());
 
         double x = this.x + pad;
         double w = width - pad * 2;

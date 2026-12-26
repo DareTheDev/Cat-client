@@ -20,8 +20,8 @@ public class Main {
 
         int option = JOptionPane.showOptionDialog(
             null,
-            "To install Meteor Client you need to put it in your mods folder and run Fabric for latest Minecraft version.",
-            "Meteor Client",
+            "To install CatClient you need to put it in your mods folder and run Fabric for the matching Minecraft version. CatClient is based on Meteor Client.",
+            "CatClient",
             JOptionPane.YES_NO_OPTION,
             JOptionPane.ERROR_MESSAGE,
             null,
@@ -31,7 +31,7 @@ public class Main {
 
         switch (option) {
             case 0:
-                getOS().open("https://meteorclient.com/faq/installation");
+                getOS().open("https://github.com/Hamburgerboy15/Cat-client");
                 break;
             case 1: {
                 File mods = new File(getModsFolder());

@@ -237,6 +237,28 @@ public class GuiRenderer {
         quad(widget.x, widget.y, widget.width, widget.height, color);
     }
 
+    public void roundedQuad(double x, double y, double width, double height, double radius, Color color) {
+        double r = Math.min(radius, Math.min(width, height) / 2.0);
+        if (r <= 0.5) {
+            quad(x, y, width, height, color);
+            return;
+        }
+
+        quad(x + r, y, width - r * 2, height, color);
+        quad(x, y + r, r, height - r * 2, color);
+        quad(x + width - r, y + r, r, height - r * 2, color);
+
+        double d = r * 2;
+        quad(x, y, d, d, CIRCLE, color);
+        quad(x + width - d, y, d, d, CIRCLE, color);
+        quad(x, y + height - d, d, d, CIRCLE, color);
+        quad(x + width - d, y + height - d, d, d, CIRCLE, color);
+    }
+
+    public void roundedQuad(WWidget widget, double radius, Color color) {
+        roundedQuad(widget.x, widget.y, widget.width, widget.height, radius, color);
+    }
+
     public void fill(WWidget widget, Color color) {
         graphics.fill((int) widget.x, (int) widget.y, (int) (widget.x + widget.width), (int) (widget.y + widget.height), color.getPacked());
     }
