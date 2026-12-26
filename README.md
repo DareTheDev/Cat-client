@@ -1,5 +1,5 @@
 <p align="center">
-<img src="docs/catclient-logo.png" alt="CatClient Logo" width="240"/>
+<img src="docs/catclient.png" alt="CatClient" width="240"/>
 </p>
 
 # CatClient
