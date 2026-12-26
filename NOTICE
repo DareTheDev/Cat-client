@@ -1,0 +1,16 @@
+CatClient
+Copyright (C) 2026 Hakeem Toomey (Hamburgerboy15)
+https://github.com/Hamburgerboy15/Cat-client
+
+CatClient is a modified version of Meteor Client
+Copyright (C) MeteorDevelopment
+https://github.com/MeteorDevelopment/meteor-client
+
+CatClient and Meteor Client are licensed under the GNU General Public License v3.0.
+See LICENSE for the full license text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+CatClient bundles Baritone, which is licensed under the GNU Lesser General Public License v3.0.
+See the Baritone project at https://github.com/cabaletta/baritone.

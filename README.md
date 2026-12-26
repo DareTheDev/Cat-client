@@ -65,7 +65,7 @@ Fabric is provided by the [Fabric Team](https://github.com/FabricMC).
 
 ## License
 
-This project is licensed under the [GNU General Public License v3.0](LICENSE).
+This project is licensed under the [GNU General Public License v3.0](LICENSE). See [NOTICE](NOTICE) for copyright and attribution.
 
 If you use any code from this project:
 
