@@ -163,6 +163,7 @@ public class BlockESP extends Module {
     }
 
     private void searchChunk(ChunkAccess chunk) {
+        if (blocks.get().isEmpty()) return;
         workerThread.submit(() -> {
             if (!isActive()) return;
             ESPChunk schunk = ESPChunk.searchChunk(chunk, blocks.get());

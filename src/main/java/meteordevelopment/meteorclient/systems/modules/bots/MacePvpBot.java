@@ -65,7 +65,8 @@ public class MacePvpBot extends Module {
             mc.player.jumpFromGround();
         }
 
-        if (PlayerUtils.distanceTo(target) <= range.get() && mc.player.getAttackStrengthScale(0.5f) > 0.9f) {
+        boolean falling = !mc.player.onGround() && mc.player.getDeltaMovement().y < 0;
+        if (falling && PlayerUtils.distanceTo(target) <= range.get() && mc.player.getAttackStrengthScale(0.5f) > 0.9f) {
             mc.gameMode.attack(mc.player, target);
             mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getMainHandItem().getAttackAnimation(), false);
         }

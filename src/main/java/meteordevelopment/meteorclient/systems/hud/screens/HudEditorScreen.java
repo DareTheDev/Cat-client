@@ -31,14 +31,14 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 public class HudEditorScreen extends WidgetScreen implements Snapper.Container {
     private static final Color SPLIT_LINES_COLOR = new Color(255, 255, 255, 75);
 
-    private static final Color INACTIVE_BG_COLOR = new Color(200, 25, 25, 50);
-    private static final Color INACTIVE_OL_COLOR = new Color(200, 25, 25, 200);
+    private static final Color INACTIVE_BG_COLOR = new Color(80, 40, 40, 60);
+    private static final Color INACTIVE_OL_COLOR = new Color(180, 80, 70, 200);
 
-    private static final Color HOVER_BG_COLOR = new Color(200, 200, 200, 50);
-    private static final Color HOVER_OL_COLOR = new Color(200, 200, 200, 200);
+    private static final Color HOVER_BG_COLOR = new Color(232, 160, 74, 40);
+    private static final Color HOVER_OL_COLOR = new Color(232, 160, 74, 220);
 
-    private static final Color SELECTION_BG_COLOR = new Color(225, 225, 225, 25);
-    private static final Color SELECTION_OL_COLOR = new Color(225, 225, 225, 100);
+    private static final Color SELECTION_BG_COLOR = new Color(232, 160, 74, 28);
+    private static final Color SELECTION_OL_COLOR = new Color(232, 160, 74, 180);
 
     private final Hud hud;
 
@@ -113,6 +113,18 @@ public class HudEditorScreen extends WidgetScreen implements Snapper.Container {
 
         lastMouseX = (int) mouseX;
         lastMouseY = (int) mouseY;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        double s = mc.getWindow().getGuiScale();
+        HudElement hovered = getHovered((int) (mouseX * s), (int) (mouseY * s));
+        if (hovered != null) {
+            hovered.editorScale = Math.clamp(hovered.editorScale + verticalAmount * 0.1, 0.5, 3.0);
+            Hud.get().save();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
@@ -287,6 +299,10 @@ public class HudEditorScreen extends WidgetScreen implements Snapper.Container {
         Renderer2D.COLOR.begin();
         onRender(mouseX, mouseY);
         Renderer2D.COLOR.render();
+
+        meteordevelopment.meteorclient.renderer.text.TextRenderer.get().begin(graphics, 1.0, false, true);
+        meteordevelopment.meteorclient.renderer.text.TextRenderer.get().render("Drag to move  |  Scroll to resize  |  Right click to edit", 8, Utils.getWindowHeight() - 52, new Color(232, 160, 74), false);
+        meteordevelopment.meteorclient.renderer.text.TextRenderer.get().end();
 
         runAfterRenderTasks();
     }

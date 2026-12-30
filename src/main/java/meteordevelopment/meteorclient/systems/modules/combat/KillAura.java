@@ -70,6 +70,24 @@ public class KillAura extends Module {
         .build()
     );
 
+    private final Setting<Boolean> smoothRotate = sgGeneral.add(new BoolSetting.Builder()
+        .name("smooth-rotate")
+        .description("Turns toward the target over several ticks instead of snapping.")
+        .defaultValue(true)
+        .visible(() -> rotation.get() != RotationMode.None)
+        .build()
+    );
+
+    private final Setting<Double> rotateSpeed = sgGeneral.add(new DoubleSetting.Builder()
+        .name("rotate-speed")
+        .description("Maximum degrees to turn in one tick while smooth rotate is on.")
+        .defaultValue(35)
+        .range(5, 180)
+        .sliderRange(10, 90)
+        .visible(() -> smoothRotate.get() && rotation.get() != RotationMode.None)
+        .build()
+    );
+
     private final Setting<Boolean> autoSwitch = sgGeneral.add(new BoolSetting.Builder()
         .name("auto-switch")
         .description("Switches to an acceptable weapon when attacking the target.")
@@ -354,7 +372,10 @@ public class KillAura extends Module {
         }
 
         if (rotation.get() == RotationMode.Always) {
-            Rotations.rotate(Rotations.getYaw(primary), Rotations.getPitch(primary), 30, this::attackTargets);
+            double yaw = Rotations.getYaw(primary);
+            double pitch = Rotations.getPitch(primary);
+            if (smoothRotate.get() && !stepRotation(yaw, pitch)) return;
+            Rotations.rotate(yaw, pitch, 30, this::attackTargets);
         } else {
             attackTargets();
         }
@@ -449,6 +470,8 @@ public class KillAura extends Module {
         float delay = (customDelay.get()) ? hitDelay.get() : 0.5f;
         if (tpsSync.get()) delay /= (TickRate.INSTANCE.getTickRate() / 20);
 
+        if (!HitSelect.allowAttack()) return false;
+
         if (customDelay.get()) {
             if (hitTimer < delay) {
                 hitTimer++;
@@ -467,6 +490,21 @@ public class KillAura extends Module {
                 attack(target);
             }
         }
+    }
+
+    private boolean stepRotation(double targetYaw, double targetPitch) {
+        float yaw = mc.player.getYRot();
+        float pitch = mc.player.getXRot();
+        double yawDelta = net.minecraft.util.Mth.wrapDegrees(targetYaw - yaw);
+        double pitchDelta = targetPitch - pitch;
+        double speed = rotateSpeed.get();
+
+        if (Math.abs(yawDelta) <= speed && Math.abs(pitchDelta) <= speed) return true;
+
+        double nextYaw = yaw + Math.max(-speed, Math.min(speed, yawDelta));
+        double nextPitch = pitch + Math.max(-speed, Math.min(speed, pitchDelta));
+        Rotations.rotate(nextYaw, nextPitch, 30, null);
+        return false;
     }
 
     private void attack(Entity target) {

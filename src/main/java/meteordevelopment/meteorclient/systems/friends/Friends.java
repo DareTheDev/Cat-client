@@ -36,6 +36,8 @@ public class Friends extends System<Friends> implements Iterable<Friend> {
         if (friend.name.isEmpty() || friend.name.contains(" ")) return false;
         if (get(friend.name) != null) return false;
 
+        Enemies.get().remove(friend.name);
+
         friends.add(friend);
         save();
 

@@ -7,10 +7,8 @@ package meteordevelopment.meteorclient.gui.tabs.builtin;
 
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.screens.ClickGuiScreen;
-import meteordevelopment.meteorclient.gui.screens.ModulesScreen;
 import meteordevelopment.meteorclient.gui.tabs.Tab;
 import meteordevelopment.meteorclient.gui.tabs.TabScreen;
-import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -21,8 +19,7 @@ public class BotsTab extends Tab {
 
     @Override
     public TabScreen createScreen(GuiTheme theme) {
-        if (theme instanceof MeteorGuiTheme) return new ClickGuiScreen(theme, this, Categories.Bots);
-        return new ModulesScreen(theme);
+        return new ClickGuiScreen(theme, this, Categories.Bots);
     }
 
     @Override

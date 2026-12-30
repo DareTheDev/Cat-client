@@ -238,7 +238,7 @@ public class ESP extends Module {
             target = hr.getEntity();
 
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (target != entity && shouldSkip(entity)) continue;
+            if (target != entity && (entity.distanceToSqr(mc.player) > 256 * 256 || shouldSkip(entity))) continue;
             if (target == entity || mode.get() == Mode.Box || mode.get() == Mode.Wireframe)
                 drawBoundingBox(event, entity);
             count++;
@@ -282,7 +282,7 @@ public class ESP extends Module {
         count = 0;
 
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (shouldSkip(entity)) continue;
+            if (entity.distanceToSqr(mc.player) > 256 * 256 || shouldSkip(entity)) continue;
 
             AABB box = entity.getBoundingBox();
 
@@ -415,6 +415,11 @@ public class ESP extends Module {
         if (friendOverride.get() && entity instanceof Player player
             && Friends.get().isFriend(player)) {
             return Config.get().friendColor.get();
+        }
+
+        if (entity instanceof Player player
+            && meteordevelopment.meteorclient.systems.friends.Enemies.get().isEnemy(player)) {
+            return Config.get().enemyColor.get();
         }
 
         if (colorMode.get() == ESPColorMode.Health)

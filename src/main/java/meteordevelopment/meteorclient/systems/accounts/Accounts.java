@@ -23,6 +23,7 @@ import java.util.List;
 
 public class Accounts extends System<Accounts> implements Iterable<Account<?>> {
     private List<Account<?>> accounts = new ArrayList<>();
+    private String alteningApiKey = "";
 
     public Accounts() {
         super("accounts");
@@ -61,12 +62,23 @@ public class Accounts extends System<Accounts> implements Iterable<Account<?>> {
         CompoundTag tag = new CompoundTag();
 
         tag.put("accounts", NbtUtils.listToTag(accounts));
+        tag.putString("alteningApiKey", alteningApiKey == null ? "" : alteningApiKey);
 
         return tag;
     }
 
+    public String getAlteningApiKey() {
+        return alteningApiKey == null ? "" : alteningApiKey;
+    }
+
+    public void setAlteningApiKey(String alteningApiKey) {
+        this.alteningApiKey = alteningApiKey == null ? "" : alteningApiKey.trim();
+        save();
+    }
+
     @Override
     public Accounts fromTag(CompoundTag tag) {
+        alteningApiKey = tag.getStringOr("alteningApiKey", "");
         MeteorExecutor.execute(() -> accounts = NbtUtils.listFromTag(tag.getListOrEmpty("accounts"), tag1 -> {
             CompoundTag t = (CompoundTag) tag1;
             if (!t.contains("type")) return null;

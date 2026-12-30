@@ -9,7 +9,6 @@ import meteordevelopment.meteorclient.gui.DefaultSettingsWidgetFactory;
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
 import meteordevelopment.meteorclient.gui.screens.ClickGuiScreen;
-import meteordevelopment.meteorclient.gui.screens.ModulesScreen;
 import meteordevelopment.meteorclient.gui.tabs.TabScreen;
 import meteordevelopment.meteorclient.gui.renderer.packer.GuiTexture;
 import meteordevelopment.meteorclient.gui.themes.meteor.widgets.*;
@@ -94,16 +93,6 @@ public class MeteorGuiTheme extends GuiTheme {
 
     // Colors
 
-    public final Setting<GuiMode> guiMode = sgGeneral.add(new EnumSetting.Builder<GuiMode>()
-        .name("gui-mode")
-        .description("ClickGUI is a single window with a category sidebar. Dropdown keeps movable category cards.")
-        .defaultValue(GuiMode.ClickGui)
-        .onChanged(_ -> {
-            if (mc.gui.screen() instanceof WidgetScreen widgetScreen) widgetScreen.invalidate();
-        })
-        .build()
-    );
-
     public final Setting<SettingColor> accentColor = color("accent", "Main color of the GUI.", new SettingColor(232, 160, 74));
     public final Setting<SettingColor> checkboxColor = color("checkbox", "Color of checkbox.", new SettingColor(232, 160, 74));
     public final Setting<SettingColor> plusColor = color("plus", "Color of plus button.", new SettingColor(50, 255, 50));
@@ -124,9 +113,9 @@ public class MeteorGuiTheme extends GuiTheme {
     public final ThreeStateColorSetting backgroundColor = new ThreeStateColorSetting(
         sgBackgroundColors,
         "background",
-        new SettingColor(16, 16, 18, 230),
-        new SettingColor(24, 24, 28, 230),
-        new SettingColor(32, 32, 38, 230)
+        new SettingColor(21, 21, 21, 240),
+        new SettingColor(28, 28, 28, 245),
+        new SettingColor(36, 36, 36, 250)
     );
 
     public final Setting<SettingColor> moduleBackground = color(sgBackgroundColors, "module-background", "Color of module background when active.", new SettingColor(48, 36, 22));
@@ -413,13 +402,12 @@ public class MeteorGuiTheme extends GuiTheme {
 
     @Override
     public TabScreen modulesScreen() {
-        if (guiMode.get() == GuiMode.ClickGui) return new ClickGuiScreen(this, meteordevelopment.meteorclient.gui.tabs.Tabs.get(meteordevelopment.meteorclient.gui.tabs.builtin.ModulesTab.class), null);
-        return new ModulesScreen(this);
+        return new ClickGuiScreen(this, meteordevelopment.meteorclient.gui.tabs.Tabs.get(meteordevelopment.meteorclient.gui.tabs.builtin.ModulesTab.class), null);
     }
 
     @Override
     public boolean isModulesScreen(Screen screen) {
-        return screen instanceof ModulesScreen || screen instanceof ClickGuiScreen;
+        return screen instanceof ClickGuiScreen;
     }
 
     public class ThreeStateColorSetting {

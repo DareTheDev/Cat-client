@@ -14,6 +14,7 @@ import meteordevelopment.meteorclient.gui.widgets.containers.WTable;
 import meteordevelopment.meteorclient.gui.widgets.input.WTextBox;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WMinus;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WPlus;
+import meteordevelopment.meteorclient.systems.friends.Enemies;
 import meteordevelopment.meteorclient.systems.friends.Friend;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.utils.misc.NbtUtils;
@@ -44,12 +45,20 @@ public class FriendsTab extends Tab {
 
         @Override
         public void initWidgets() {
+            build();
+        }
+
+        private void rebuildScreen() {
+            clear();
+            build();
+        }
+
+        private void build() {
             WTable table = add(theme.table()).expandX().minWidth(400).widget();
             initTable(table);
 
             add(theme.horizontalSeparator()).expandX();
 
-            // New
             WHorizontalList list = add(theme.horizontalList()).expandX().widget();
 
             WTextBox nameW = list.add(theme.textBox("", (_, c) -> c != ' ')).expandX().widget();
@@ -62,20 +71,42 @@ public class FriendsTab extends Tab {
 
                 if (Friends.get().add(friend)) {
                     nameW.set("");
-                    initTable(table);
-                    nameW.setFocused(true);
+                    rebuildScreen();
 
                     MeteorExecutor.execute(() -> {
                         friend.updateInfo();
-                        mc.execute(() -> {
-                            initTable(table);
-                            nameW.setFocused(true);
-                        });
+                        mc.execute(this::rebuildScreen);
                     });
                 }
             };
 
             enterAction = add.action;
+
+            add(theme.horizontalSeparator()).expandX();
+            add(theme.label("Enemies")).expandX();
+
+            if (!Enemies.get().isEmpty()) {
+                WTable enemies = add(theme.table()).expandX().widget();
+                for (String enemy : Enemies.get()) {
+                    enemies.add(theme.label(enemy)).expandX();
+                    WMinus remove = enemies.add(theme.minus()).widget();
+                    remove.action = () -> {
+                        Enemies.get().remove(enemy);
+                        rebuildScreen();
+                    };
+                    enemies.row();
+                }
+            }
+
+            WHorizontalList enemyList = add(theme.horizontalList()).expandX().widget();
+            WTextBox enemyName = enemyList.add(theme.textBox("", (_, c) -> c != ' ')).expandX().widget();
+            WPlus addEnemy = enemyList.add(theme.plus()).widget();
+            addEnemy.action = () -> {
+                if (Enemies.get().add(enemyName.get().trim())) {
+                    enemyName.set("");
+                    rebuildScreen();
+                }
+            };
         }
 
         private void initTable(WTable table) {
@@ -97,7 +128,7 @@ public class FriendsTab extends Tab {
                 WMinus remove = table.add(theme.minus()).expandCellX().right().widget();
                 remove.action = () -> {
                     Friends.get().remove(friend);
-                    initTable(table);
+                    rebuildScreen();
                 };
 
                 table.row();

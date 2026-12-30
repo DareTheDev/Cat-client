@@ -14,6 +14,7 @@ import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.world.InfinityMiner;
+import meteordevelopment.meteorclient.utils.player.InvUtils;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -43,7 +44,10 @@ public class AutoOreMinerBot extends Module {
     @Override
     public void onActivate() {
         InfinityMiner miner = Modules.get().get(InfinityMiner.class);
-        if (miner != null) {
+        boolean hasMendingPick = InvUtils.find(stack -> stack.is(net.minecraft.tags.ItemTags.PICKAXES)
+            && meteordevelopment.meteorclient.utils.Utils.hasEnchantment(stack, net.minecraft.world.item.enchantment.Enchantments.MENDING)
+            && !meteordevelopment.meteorclient.utils.Utils.hasEnchantment(stack, net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH)).found();
+        if (miner != null && hasMendingPick) {
             previousBlocks = List.copyOf(miner.targetBlocks.get());
             previousItems = List.copyOf(miner.targetItems.get());
             if (ancientDebris.get()) {

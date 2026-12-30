@@ -97,11 +97,22 @@ public final class BotSupport {
     }
 
     public static void lookAt(LivingEntity entity) {
-        Rotations.rotate(Rotations.getYaw(entity), Rotations.getPitch(entity), 50);
+        smoothLook(Rotations.getYaw(entity), Rotations.getPitch(entity));
     }
 
     public static void lookAt(BlockPos pos) {
-        Rotations.rotate(Rotations.getYaw(pos), Rotations.getPitch(pos), 50);
+        smoothLook(Rotations.getYaw(pos), Rotations.getPitch(pos));
+    }
+
+    private static void smoothLook(double targetYaw, double targetPitch) {
+        float yaw = mc.player.getYRot();
+        float pitch = mc.player.getXRot();
+        double yawDelta = net.minecraft.util.Mth.wrapDegrees(targetYaw - yaw);
+        double pitchDelta = targetPitch - pitch;
+        double speed = 28;
+        double nextYaw = yaw + Math.max(-speed, Math.min(speed, yawDelta));
+        double nextPitch = pitch + Math.max(-speed, Math.min(speed, pitchDelta));
+        Rotations.rotate(nextYaw, nextPitch, 50);
     }
 
     public static boolean hold(Item item) {

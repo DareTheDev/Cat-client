@@ -139,7 +139,7 @@ public class CrystalAura extends Module {
     private final Setting<Double> yawSteps = sgGeneral.add(new DoubleSetting.Builder()
         .name("yaw-steps")
         .description("Maximum number of degrees its allowed to rotate in one tick.")
-        .defaultValue(180)
+        .defaultValue(70)
         .range(1, 180)
         .visible(rotate::get)
         .build()
@@ -370,6 +370,13 @@ public class CrystalAura extends Module {
         .defaultValue(25)
         .min(1)
         .sliderRange(1, 30)
+        .build()
+    );
+
+    private final Setting<Boolean> predictBreak = sgBreak.add(new BoolSetting.Builder()
+        .name("predict-break")
+        .description("Removes the crystal on the client as soon as it is hit.")
+        .defaultValue(true)
         .build()
     );
 
@@ -869,6 +876,10 @@ public class CrystalAura extends Module {
         mc.player.connection.send(new ServerboundAttackPacket(entity.getId()));
 
         swingMode.get().attackSwing(InteractionHand.MAIN_HAND);
+
+        if (predictBreak.get() && entity instanceof EndCrystal && !entity.isRemoved()) {
+            mc.level.removeEntity(entity.getId(), Entity.RemovalReason.DISCARDED);
+        }
 
         attacks++;
     }

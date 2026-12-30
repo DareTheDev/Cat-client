@@ -104,6 +104,7 @@ public class Hud extends System<Hud> implements Iterable<HudElement> {
     );
 
     private boolean resetToDefaultElements;
+    private double renderScale = 1;
 
     public Hud() {
         super("hud");
@@ -195,17 +196,12 @@ public class Hud extends System<Hud> implements Iterable<HudElement> {
         // Top Left
         add(MeteorTextHud.WATERMARK, 4, 4, XAnchor.Left, YAnchor.Top);
         add(MeteorTextHud.FPS, 4, 4 + h, XAnchor.Left, YAnchor.Top);
-        add(MeteorTextHud.TPS, 4, 4 + h * 2, XAnchor.Left, YAnchor.Top);
-        add(MeteorTextHud.PING, 4, 4 + h * 3, XAnchor.Left, YAnchor.Top);
-        add(MeteorTextHud.SPEED, 4, 4 + h * 4, XAnchor.Left, YAnchor.Top);
+        add(MeteorTextHud.PING, 4, 4 + h * 2, XAnchor.Left, YAnchor.Top);
+        add(MeteorTextHud.POSITION, 4, 4 + h * 3, XAnchor.Left, YAnchor.Top);
 
         // Top Right
         add(ActiveModulesHud.INFO, -4, 4, XAnchor.Right, YAnchor.Top);
 
-        // Bottom Right
-        add(MeteorTextHud.POSITION, -4, -4, XAnchor.Right, YAnchor.Bottom);
-        add(MeteorTextHud.OPPOSITE_POSITION, -4, -4 - h, XAnchor.Right, YAnchor.Bottom);
-        add(MeteorTextHud.ROTATION, -4, -4 - h * 2, XAnchor.Right, YAnchor.Bottom);
     }
 
     @EventHandler
@@ -221,9 +217,11 @@ public class Hud extends System<Hud> implements Iterable<HudElement> {
 
         for (HudElement element : elements) {
             if (element.isActive() || element.isInEditor()) {
+                renderScale = element.editorScale;
                 element.tick(HudRenderer.INSTANCE);
             }
         }
+        renderScale = 1;
     }
 
     @EventHandler
@@ -240,9 +238,11 @@ public class Hud extends System<Hud> implements Iterable<HudElement> {
             element.updatePos();
 
             if (element.isActive() || element.isInEditor()) {
+                renderScale = element.editorScale;
                 element.render(HudRenderer.INSTANCE);
             }
         }
+        renderScale = 1;
 
         HudRenderer.INSTANCE.end();
     }
@@ -263,7 +263,11 @@ public class Hud extends System<Hud> implements Iterable<HudElement> {
     }
 
     public double getTextScale() {
-        return textScale.get();
+        return textScale.get() * renderScale;
+    }
+
+    public double getRenderScale() {
+        return renderScale;
     }
 
     @NonNull

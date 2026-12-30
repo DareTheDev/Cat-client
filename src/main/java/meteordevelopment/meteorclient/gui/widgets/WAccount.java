@@ -65,6 +65,12 @@ public abstract class WAccount extends WHorizontalList {
                     Accounts.get().save();
 
                     screen.taskAfterRender = refreshScreenAction;
+                } else if (account instanceof meteordevelopment.meteorclient.systems.accounts.types.TheAlteningAccount altening) {
+                    String error = altening.getLastError();
+                    mc.execute(() -> meteordevelopment.meteorclient.utils.render.prompts.OkPrompt.create()
+                        .title("TheAltening login failed")
+                        .message(error == null ? "Could not log in with this TheAltening account." : error)
+                        .show());
                 }
 
                 login.minWidth = 0;

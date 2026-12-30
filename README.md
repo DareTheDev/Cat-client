@@ -10,12 +10,16 @@ CatClient by DareTheDev, based on Meteor Client.
 
 ## Features
 
-- A modern menu with two switchable layouts: a single-window ClickGUI, and a Dropdown GUI with movable cards. Both include search, category icons, and module cards.
+- A single ClickGUI with a category sidebar, search, pinned modules, and module cards that show the keybind. Left click toggles a module, right click opens its settings.
 - 15 bots in a Bots tab.
   - Combat: Crystal PvP, Sword PvP, Mace PvP, UHC PvP, and SMP PvP.
   - Utility: Auto Builder, Area Miner, Auto Ore Miner, Tree Farmer, Elytra Finder, Elytra Pilot, Villager Trader, Base Alert, Anchor Hunter, and Auto TPA.
 - Built-in Baritone, used by the miners, Tree Farmer, and Elytra bots.
 - Extra modules: Safe Anchor, Auto Crystal, Aim Assist, Trigger Bot, Custom Sky, Auto Spear, Pearl Prediction, and Player ESP.
+- PvP modules: Hit Select, Shield Breaker, Auto Double Hand, Pearl Wind Macro, Fast Crystal, and Anchor Macro. Share a module config with `.share-config export`.
+- Base Alert can RTP, scan for storage, spawners, and beds, then log the find and add a waypoint. Chunk Finder highlights new, old, and unusual chunks.
+- HUD editor with drag, snap, and scroll-to-resize. Default HUD shows the CatClient watermark, active modules, coordinates, FPS, and ping.
+- Friends are ignored by combat modules. Enemies are highlighted in ESP and nametags. Waypoints can be sent to Baritone with Go to.
 
 ## Supported version
 
@@ -25,7 +29,7 @@ Minecraft Java Edition **26.4.1**, with Fabric.
 
 Download CatClient from the [Releases](https://github.com/DareTheDev/Cat-client/releases) page. No GitHub sign-in is required.
 
-The current pre-release is [CatClient 1.0.0 Beta 1 for Minecraft 26.4.1](https://github.com/DareTheDev/Cat-client/releases/tag/v1.0.0-beta.1). Download [`catclient-26.4.1-beta.1.jar`](https://github.com/DareTheDev/Cat-client/releases/download/v1.0.0-beta.1/catclient-26.4.1-beta.1.jar). Do not use a `-sources` jar.
+The current pre-release is [CatClient 1.0.0 Beta 2 for Minecraft 26.4.1](https://github.com/DareTheDev/Cat-client/releases/tag/v1.0.0-beta.2). Download [`catclient-26.4.1-beta.2.jar`](https://github.com/DareTheDev/Cat-client/releases/download/v1.0.0-beta.2/catclient-26.4.1-beta.2.jar). Do not use a `-sources` jar.
 
 The current development work is in [pull request #1](https://github.com/DareTheDev/Cat-client/pull/1).
 
@@ -49,7 +53,8 @@ The jars are written to `build/libs/`. Use the jar whose name does not end in `-
 ## Usage
 
 - Open the ClickGUI with **Right Shift**.
-- Switch between ClickGUI and Dropdown in the GUI settings (`gui-mode`).
+- Use the sidebar for pinned modules, friends and enemies, waypoints, profiles, GUI settings, and the HUD editor.
+- Press Ctrl+F to search modules.
 - Chat messages from the client use the `[Cat]` prefix.
 - Commands use the `.` prefix by default. For example, `.help` lists commands. The prefix can be changed in the client config.
 

@@ -442,6 +442,12 @@ public class Modules extends System<Modules> {
         add(new Hitboxes());
         add(new HoleFiller());
         add(new KillAura());
+        add(new HitSelect());
+        add(new ShieldBreaker());
+        add(new AutoDoubleHand());
+        add(new PearlWindMacro());
+        add(new FastCrystal());
+        add(new AnchorMacro());
         add(new Offhand());
         add(new Quiver());
         add(new SelfAnvil());
@@ -626,6 +632,7 @@ public class Modules extends System<Modules> {
         add(new ElytraFinderBot());
         add(new VillagerTraderBot());
         add(new BaseAlertBot());
+        add(new ChunkFinder());
         add(new AnchorHunterBot());
         add(new AutoTpaBot());
     }

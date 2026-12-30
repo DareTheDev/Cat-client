@@ -98,6 +98,13 @@ public class Config extends System<Config> {
         .build()
     );
 
+    public final Setting<SettingColor> enemyColor = sgVisual.add(new ColorSetting.Builder()
+        .name("enemy-color")
+        .description("The color used to show enemies.")
+        .defaultValue(new SettingColor(255, 70, 70))
+        .build()
+    );
+
     public final Setting<Boolean> syncListSettingWidths = sgVisual.add(new BoolSetting.Builder()
         .name("sync-list-setting-widths")
         .description("Prevents the list setting screens from moving around as you add & remove elements.")

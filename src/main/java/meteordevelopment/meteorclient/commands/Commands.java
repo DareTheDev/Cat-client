@@ -69,6 +69,7 @@ public class Commands {
         add(new InputCommand());
         add(new WaspCommand());
         add(new LocateCommand());
+        add(new ConfigShareCommand());
         add(new HelpCommand());
 
         COMMANDS.sort(Comparator.comparing(Command::getName));
