@@ -245,6 +245,11 @@ public class StorageESP extends Module {
         }
     }
 
+    @Override
+    public void onDeactivate() {
+        cachedStorage.clear();
+    }
+
     @EventHandler
     private void onTick(TickEvent.Post event) {
         cachedStorage.clear();

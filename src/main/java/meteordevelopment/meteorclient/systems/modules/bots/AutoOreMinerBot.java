@@ -20,6 +20,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class AutoOreMinerBot extends Module {
@@ -44,18 +45,19 @@ public class AutoOreMinerBot extends Module {
     @Override
     public void onActivate() {
         InfinityMiner miner = Modules.get().get(InfinityMiner.class);
-        boolean hasMendingPick = InvUtils.find(stack -> stack.is(net.minecraft.tags.ItemTags.PICKAXES)
+        var pick = InvUtils.find(stack -> stack.is(net.minecraft.tags.ItemTags.PICKAXES)
             && meteordevelopment.meteorclient.utils.Utils.hasEnchantment(stack, net.minecraft.world.item.enchantment.Enchantments.MENDING)
-            && !meteordevelopment.meteorclient.utils.Utils.hasEnchantment(stack, net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH)).found();
+            && !meteordevelopment.meteorclient.utils.Utils.hasEnchantment(stack, net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH));
+        boolean hasMendingPick = pick.found() && holdPickaxe(pick);
         if (miner != null && hasMendingPick) {
-            previousBlocks = List.copyOf(miner.targetBlocks.get());
-            previousItems = List.copyOf(miner.targetItems.get());
+            previousBlocks = new ArrayList<>(miner.targetBlocks.get());
+            previousItems = new ArrayList<>(miner.targetItems.get());
             if (ancientDebris.get()) {
-                miner.targetBlocks.set(List.of(Blocks.ANCIENT_DEBRIS));
-                miner.targetItems.set(List.of(Items.ANCIENT_DEBRIS));
+                miner.targetBlocks.set(new ArrayList<>(List.of(Blocks.ANCIENT_DEBRIS)));
+                miner.targetItems.set(new ArrayList<>(List.of(Items.ANCIENT_DEBRIS)));
             } else {
-                miner.targetBlocks.set(List.of(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE));
-                miner.targetItems.set(List.of(Items.DIAMOND));
+                miner.targetBlocks.set(new ArrayList<>(List.of(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE)));
+                miner.targetItems.set(new ArrayList<>(List.of(Items.DIAMOND)));
             }
             changedMinerTargets = true;
             BotSupport.enable(this, InfinityMiner.class);
@@ -73,6 +75,16 @@ public class AutoOreMinerBot extends Module {
         else PathManagers.get().mine(Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE);
         startedMine = true;
         info("Baritone is pathing to the selected ores.");
+    }
+
+    private boolean holdPickaxe(meteordevelopment.meteorclient.utils.player.FindItemResult pick) {
+        if (pick.isHotbar()) {
+            InvUtils.swap(pick.slot(), false);
+            return true;
+        }
+        int slot = mc.player.getInventory().getSelectedSlot();
+        InvUtils.move().from(pick.slot()).toHotbar(slot);
+        return mc.player.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES);
     }
 
     @Override

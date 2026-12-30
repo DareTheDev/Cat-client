@@ -16,10 +16,10 @@ CatClient by DareTheDev, based on Meteor Client.
   - Utility: Auto Builder, Area Miner, Auto Ore Miner, Tree Farmer, Elytra Finder, Elytra Pilot, Villager Trader, Base Alert, Anchor Hunter, and Auto TPA.
 - Built-in Baritone, used by the miners, Tree Farmer, and Elytra bots.
 - Extra modules: Safe Anchor, Auto Crystal, Aim Assist, Trigger Bot, Custom Sky, Auto Spear, Pearl Prediction, and Player ESP.
-- PvP modules: Hit Select, Shield Breaker, Auto Double Hand, Pearl Wind Macro, Fast Crystal, and Anchor Macro. Share a module config with `.share-config export`.
+- PvP modules: Hit Select, Shield Breaker, Auto Double Hand, Pearl Wind Macro, Fast Crystal, and Anchor Macro. `.share-config export` copies every module setting, keybind, favorite, and active state, not only PvP modules. `.share-config import` replaces the current module setup and saves immediately, so export the current setup before importing.
 - Base Alert can RTP, scan for storage, spawners, and beds, then log the find and add a waypoint. Chunk Finder highlights new, old, and unusual chunks.
 - HUD editor with drag, snap, and scroll-to-resize. Default HUD shows the CatClient watermark, active modules, coordinates, FPS, and ping.
-- Friends are ignored by combat modules. Enemies are highlighted in ESP and nametags. Waypoints can be sent to Baritone with Go to.
+- Friends are ignored by combat targeting that checks friend membership. Enemies are highlighted in ESP and nametags. Waypoints can be sent to Baritone with Go to. Do not install CatClient together with Meteor Client.
 
 ## Supported version
 

@@ -36,7 +36,9 @@ public final class ConfigShare {
         if (code == null || code.isBlank()) return false;
         try {
             byte[] data = Base64.getUrlDecoder().decode(code.trim());
-            CompoundTag tag = NbtIo.readCompressed(new ByteArrayInputStream(data), NbtAccounter.unlimitedHeap());
+            if (data.length > 1_000_000) return false;
+            CompoundTag tag = NbtIo.readCompressed(new ByteArrayInputStream(data), NbtAccounter.create(2_000_000));
+            if (!validModules(tag)) return false;
             Modules.get().fromTag(tag);
             Modules.get().save();
             return true;
@@ -44,6 +46,16 @@ public final class ConfigShare {
             MeteorClient.LOG.error("Failed to import config code.", e);
             return false;
         }
+    }
+
+    private static boolean validModules(CompoundTag tag) {
+        if (tag == null || !tag.contains("modules")) return false;
+        var modules = tag.getListOrEmpty("modules");
+        if (modules.isEmpty()) return false;
+        for (var entry : modules) {
+            if (!(entry instanceof CompoundTag module) || module.getStringOr("name", "").isBlank()) return false;
+        }
+        return true;
     }
 
     public static boolean exportFile(Path path) {

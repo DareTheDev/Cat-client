@@ -74,7 +74,7 @@ public class KillAura extends Module {
         .name("smooth-rotate")
         .description("Turns toward the target over several ticks instead of snapping.")
         .defaultValue(true)
-        .visible(() -> rotation.get() != RotationMode.None)
+        .visible(() -> rotation.get() == RotationMode.Always)
         .build()
     );
 
@@ -84,7 +84,7 @@ public class KillAura extends Module {
         .defaultValue(35)
         .range(5, 180)
         .sliderRange(10, 90)
-        .visible(() -> smoothRotate.get() && rotation.get() != RotationMode.None)
+        .visible(() -> smoothRotate.get() && rotation.get() == RotationMode.Always)
         .build()
     );
 
@@ -292,6 +292,8 @@ public class KillAura extends Module {
     @Override
     public void onDeactivate() {
         targets.clear();
+        aimYaw = null;
+        aimPitch = null;
         stopAttacking();
     }
 
@@ -492,17 +494,26 @@ public class KillAura extends Module {
         }
     }
 
+    private Double aimYaw;
+    private Double aimPitch;
+
     private boolean stepRotation(double targetYaw, double targetPitch) {
-        float yaw = mc.player.getYRot();
-        float pitch = mc.player.getXRot();
+        float yaw = aimYaw != null ? aimYaw.floatValue() : mc.player.getYRot();
+        float pitch = aimPitch != null ? aimPitch.floatValue() : mc.player.getXRot();
         double yawDelta = net.minecraft.util.Mth.wrapDegrees(targetYaw - yaw);
         double pitchDelta = targetPitch - pitch;
         double speed = rotateSpeed.get();
 
-        if (Math.abs(yawDelta) <= speed && Math.abs(pitchDelta) <= speed) return true;
+        if (Math.abs(yawDelta) <= speed && Math.abs(pitchDelta) <= speed) {
+            aimYaw = targetYaw;
+            aimPitch = targetPitch;
+            return true;
+        }
 
         double nextYaw = yaw + Math.max(-speed, Math.min(speed, yawDelta));
         double nextPitch = pitch + Math.max(-speed, Math.min(speed, pitchDelta));
+        aimYaw = nextYaw;
+        aimPitch = nextPitch;
         Rotations.rotate(nextYaw, nextPitch, 30, null);
         return false;
     }

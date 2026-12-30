@@ -26,6 +26,10 @@ public class CustomSky extends Module {
         .build()
     );
 
+    private boolean previousCustom;
+    private SettingColor previousColor;
+    private SettingColor appliedColor;
+
     public CustomSky() {
         super(Categories.Render, "custom-sky", "Recolors the sky using Meteor Ambience.");
     }
@@ -33,18 +37,27 @@ public class CustomSky extends Module {
     @Override
     public void onActivate() {
         Ambience ambience = Modules.get().get(Ambience.class);
+        previousCustom = ambience.customSkyColor.get();
+        previousColor = new SettingColor(ambience.overworldSkyColor.get());
         ambience.customSkyColor.set(true);
-        Modules.get().get(Ambience.class).overworldSkyColor.set(color.get());
+        appliedColor = new SettingColor(color.get());
+        ambience.overworldSkyColor.set(appliedColor);
         BotSupport.enable(this, Ambience.class);
     }
 
     @Override
     public void onDeactivate() {
+        Ambience ambience = Modules.get().get(Ambience.class);
+        if (ambience.customSkyColor.get()) ambience.customSkyColor.set(previousCustom);
+        if (appliedColor != null && ambience.overworldSkyColor.get().equals(appliedColor)) {
+            ambience.overworldSkyColor.set(previousColor);
+        }
         BotSupport.releaseAll(this);
     }
 
     private void applyColor(SettingColor value) {
         if (!isActive()) return;
-        Modules.get().get(Ambience.class).overworldSkyColor.set(value);
+        appliedColor = new SettingColor(value);
+        Modules.get().get(Ambience.class).overworldSkyColor.set(appliedColor);
     }
 }

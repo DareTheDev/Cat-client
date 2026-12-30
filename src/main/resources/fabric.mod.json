@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "name": "CatClient",
   "id": "catclient",
+  "provides": [
+    "meteor-client"
+  ],
   "version": "${version}",
   "description": "CatClient is a Fabric utility client based on Meteor Client. Bundles Baritone (LGPL-3.0) for pathing.",
   "authors": [

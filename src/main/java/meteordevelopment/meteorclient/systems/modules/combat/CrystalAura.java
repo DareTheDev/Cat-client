@@ -730,7 +730,7 @@ public class CrystalAura extends Module {
             placedCrystals.add(event.entity.getId());
         }
 
-        if (fastBreak.get() && !didRotateThisTick && attacks < attackFrequency.get()) {
+        if (fastBreak.get() && !shouldPause(PauseMode.Break) && !didRotateThisTick && attacks < attackFrequency.get()) {
             float damage = getBreakDamage(event.entity, true);
             if (damage > minDamage.get()) doBreak(event.entity);
         }
@@ -877,10 +877,6 @@ public class CrystalAura extends Module {
 
         swingMode.get().attackSwing(InteractionHand.MAIN_HAND);
 
-        if (predictBreak.get() && entity instanceof EndCrystal && !entity.isRemoved()) {
-            mc.level.removeEntity(entity.getId(), Entity.RemovalReason.DISCARDED);
-        }
-
         attacks++;
     }
 
@@ -888,6 +884,12 @@ public class CrystalAura extends Module {
     private void onPacketSend(PacketEvent.Send event) {
         if (event.packet instanceof ServerboundSetCarriedItemPacket) {
             switchTimer = switchDelay.get();
+        }
+        if (predictBreak.get() && !event.isCancelled() && event.packet instanceof ServerboundAttackPacket packet && mc.level != null) {
+            Entity attacked = mc.level.getEntity(packet.entityId());
+            if (attacked instanceof EndCrystal && !attacked.isRemoved()) {
+                mc.level.removeEntity(attacked.getId(), Entity.RemovalReason.DISCARDED);
+            }
         }
     }
 

@@ -80,7 +80,11 @@ public class ElytraPilotBot extends Module {
             if (elytra.found()) InvUtils.move().from(elytra.slot()).toArmor(2);
         }
 
-        Rotations.rotate(Rotations.getYaw(dest), Rotations.getPitch(dest), 40);
+        float yaw = (float) Rotations.getYaw(dest);
+        float pitch = (float) Rotations.getPitch(dest);
+        mc.player.setYRot(yaw);
+        mc.player.setXRot(pitch);
+        Rotations.rotate(yaw, pitch, 40);
 
         if (!mc.player.isFallFlying()) {
             if (mc.player.onGround() && mc.player.position().distanceTo(dest) > 24

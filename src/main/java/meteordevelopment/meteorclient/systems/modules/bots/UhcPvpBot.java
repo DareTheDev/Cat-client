@@ -81,7 +81,8 @@ public class UhcPvpBot extends Module {
             BotSupport.enable(this, BowAimbot.class);
         } else {
             BotSupport.disable(this, BowAimbot.class);
-            BotSupport.enable(this, KillAura.class);
+            AutoEat eat = meteordevelopment.meteorclient.systems.modules.Modules.get().get(AutoEat.class);
+            if (eat == null || !eat.eating) BotSupport.enable(this, KillAura.class);
         }
     }
 }

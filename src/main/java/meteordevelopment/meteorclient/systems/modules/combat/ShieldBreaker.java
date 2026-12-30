@@ -62,7 +62,7 @@ public class ShieldBreaker extends Module {
     private void onAttack(AttackEntityEvent event) {
         if (!(event.entity instanceof Player player) || !player.isBlocking()) return;
         if (!Friends.get().shouldAttack(player)) return;
-        swapToAxe();
+        if (swapToAxe() && swapBack.get()) restoreTimer = 2;
     }
 
     @EventHandler
@@ -85,12 +85,19 @@ public class ShieldBreaker extends Module {
         if (swapBack.get()) restoreTimer = 2;
     }
 
-    private void swapToAxe() {
-        if (mc.player.getMainHandItem().is(ItemTags.AXES)) return;
-        FindItemResult axe = InvUtils.findInHotbar(stack -> stack.is(ItemTags.AXES));
-        if (!axe.found()) return;
+    private boolean swapToAxe() {
+        if (mc.player.getMainHandItem().is(ItemTags.AXES)) return false;
+        int slot = -1;
+        for (int i = 0; i < 9; i++) {
+            if (mc.player.getInventory().getItem(i).is(ItemTags.AXES)) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot < 0) return false;
         previousSlot = mc.player.getInventory().getSelectedSlot();
-        InvUtils.swap(axe.slot(), false);
+        InvUtils.swap(slot, false);
+        return true;
     }
 
     private void restore() {

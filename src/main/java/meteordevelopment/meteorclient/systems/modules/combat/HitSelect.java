@@ -63,7 +63,13 @@ public class HitSelect extends Module {
 
     public static boolean allowAttack() {
         HitSelect module = Modules.get().get(HitSelect.class);
-        return module == null || !module.isActive() || module.ready();
+        if (module == null || !module.isActive()) return true;
+        if (module.ready()) {
+            module.waited = 0;
+            return true;
+        }
+        module.waited++;
+        return module.waited >= module.maxWait.get();
     }
 
     @Override
@@ -75,6 +81,7 @@ public class HitSelect extends Module {
 
     @EventHandler(priority = EventPriority.HIGH)
     private void onAttack(AttackEntityEvent event) {
+        if (!(event.entity instanceof LivingEntity)) return;
         if (releasing || ready()) {
             waited = 0;
             pending = null;
@@ -82,16 +89,13 @@ public class HitSelect extends Module {
         }
 
         event.cancel();
+        if (pending != event.entity) waited = 0;
         pending = event.entity;
-        waited = 0;
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (pending == null) {
-            waited = 0;
-            return;
-        }
+        if (pending == null) return;
 
         waited++;
         if (!pending.isAlive() || PlayerUtils.distanceTo(pending) > 6) {

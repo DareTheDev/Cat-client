@@ -104,6 +104,11 @@ public class MeteorClient implements ClientModInitializer {
         // Pre-load. Reuse a previous Meteor profile so saved privacy, friends, and GUI state survive the rename.
         migrateLegacyProfile();
         if (!FOLDER.exists()) {
+            Path legacy = FabricLoader.getInstance().getGameDir().resolve("meteor-client");
+            Path marker = FabricLoader.getInstance().getGameDir().resolve("catclient.migration-incomplete");
+            if (Files.isDirectory(legacy) && Files.exists(marker)) {
+                LOG.error("CatClient profile migration did not finish. The previous profile was left unchanged.");
+            }
             FOLDER.getParentFile().mkdirs();
             FOLDER.mkdir();
             Systems.addPreLoadTask(() -> Modules.get().get(DiscordPresence.class).enable());
@@ -201,28 +206,65 @@ public class MeteorClient implements ClientModInitializer {
     }
 
     private static void migrateLegacyProfile() {
-        if (FOLDER.exists()) return;
+        Path marker = FabricLoader.getInstance().getGameDir().resolve("catclient.migration-incomplete");
+        if (FOLDER.exists() && !Files.exists(marker)) return;
+        if (FOLDER.exists()) {
+            try {
+                deleteTree(FOLDER.toPath());
+            } catch (IOException e) {
+                LOG.error("Failed to clear an incomplete CatClient profile.", e);
+                return;
+            }
+        }
 
         Path legacy = FabricLoader.getInstance().getGameDir().resolve("meteor-client");
         if (!Files.isDirectory(legacy)) return;
 
+        Path staging = FabricLoader.getInstance().getGameDir().resolve("catclient.migrating");
         try {
+            Files.writeString(marker, "incomplete");
+            if (Files.exists(staging)) deleteTree(staging);
             Files.walkFileTree(legacy, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                    Files.createDirectories(FOLDER.toPath().resolve(legacy.relativize(dir)));
+                    Files.createDirectories(staging.resolve(legacy.relativize(dir)));
                     return FileVisitResult.CONTINUE;
                 }
 
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                    Files.copy(file, FOLDER.toPath().resolve(legacy.relativize(file)), StandardCopyOption.COPY_ATTRIBUTES);
+                    Files.copy(file, staging.resolve(legacy.relativize(file)), StandardCopyOption.COPY_ATTRIBUTES);
                     return FileVisitResult.CONTINUE;
                 }
             });
+            Files.move(staging, FOLDER.toPath());
+            Files.deleteIfExists(marker);
             LOG.info("Migrated Meteor Client profile data into {}.", FOLDER.getName());
         } catch (IOException e) {
             LOG.error("Failed to migrate the previous Meteor Client profile.", e);
+            try {
+                if (Files.exists(staging)) deleteTree(staging);
+            } catch (IOException cleanup) {
+                LOG.error("Failed to remove the incomplete profile migration.", cleanup);
+            }
         }
+    }
+
+    private static void deleteTree(Path root) throws IOException {
+        if (!Files.exists(root)) return;
+        Files.walkFileTree(root, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                Files.deleteIfExists(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path dir, IOException error) throws IOException {
+                if (error != null) throw error;
+                Files.deleteIfExists(dir);
+                return FileVisitResult.CONTINUE;
+            }
+        });
     }
 }

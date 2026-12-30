@@ -35,6 +35,8 @@ public final class BotSupport {
     private static final Map<Class<? extends Module>, Integer> leaseCounts = new HashMap<>();
     private static final Map<Class<? extends Module>, Boolean> startedByLease = new HashMap<>();
     private static Module pathOwner;
+    private static Double aimYaw;
+    private static Double aimPitch;
 
     private BotSupport() {
     }
@@ -76,6 +78,12 @@ public final class BotSupport {
         if (held == null) return;
         for (Class<? extends Module> klass : new ArrayList<>(held)) disable(owner, klass);
         leases.remove(owner);
+        clearLook();
+    }
+
+    public static void clearLook() {
+        aimYaw = null;
+        aimPitch = null;
     }
 
     public static Player nearestEnemy(double range) {
@@ -105,13 +113,15 @@ public final class BotSupport {
     }
 
     private static void smoothLook(double targetYaw, double targetPitch) {
-        float yaw = mc.player.getYRot();
-        float pitch = mc.player.getXRot();
+        float yaw = aimYaw != null ? aimYaw.floatValue() : mc.player.getYRot();
+        float pitch = aimPitch != null ? aimPitch.floatValue() : mc.player.getXRot();
         double yawDelta = net.minecraft.util.Mth.wrapDegrees(targetYaw - yaw);
         double pitchDelta = targetPitch - pitch;
         double speed = 28;
         double nextYaw = yaw + Math.max(-speed, Math.min(speed, yawDelta));
         double nextPitch = pitch + Math.max(-speed, Math.min(speed, pitchDelta));
+        aimYaw = nextYaw;
+        aimPitch = nextPitch;
         Rotations.rotate(nextYaw, nextPitch, 50);
     }
 

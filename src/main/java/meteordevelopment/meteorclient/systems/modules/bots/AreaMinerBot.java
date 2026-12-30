@@ -45,6 +45,7 @@ public class AreaMinerBot extends Module {
     private boolean sawBaritoneWork;
     private int baritoneWait;
     private ISelection[] previousSelections;
+    private ISelection addedSelection;
 
     public AreaMinerBot() {
         super(Categories.Bots, "area-miner", "Mines out a selected region with Baritone when it is bundled.");
@@ -90,11 +91,21 @@ public class AreaMinerBot extends Module {
     private void restoreSelections() {
         if (previousSelections == null || !BaritoneUtils.IS_AVAILABLE) return;
         var manager = BaritoneAPI.getProvider().getPrimaryBaritone().getSelectionManager();
-        manager.removeAllSelections();
+        ISelection[] current = manager.getSelections();
+        for (ISelection selection : current) {
+            if (addedSelection != null && selection.pos1().equals(addedSelection.pos1()) && selection.pos2().equals(addedSelection.pos2())) {
+                manager.removeSelection(selection);
+            }
+        }
         for (ISelection selection : previousSelections) {
-            manager.addSelection(selection.pos1(), selection.pos2());
+            boolean present = false;
+            for (ISelection existing : manager.getSelections()) {
+                if (existing.pos1().equals(selection.pos1()) && existing.pos2().equals(selection.pos2())) present = true;
+            }
+            if (!present) manager.addSelection(selection.pos1(), selection.pos2());
         }
         previousSelections = null;
+        addedSelection = null;
     }
 
     private void startRegion(BlockPos a, BlockPos b) {
@@ -105,6 +116,8 @@ public class AreaMinerBot extends Module {
             previousSelections = baritone.getSelectionManager().getSelections();
             baritone.getSelectionManager().removeAllSelections();
             baritone.getSelectionManager().addSelection(start, end);
+            ISelection[] selections = baritone.getSelectionManager().getSelections();
+            addedSelection = selections.length == 0 ? null : selections[selections.length - 1];
             baritone.getBuilderProcess().clearArea(start, end);
             usingBaritone = true;
             sawBaritoneWork = false;

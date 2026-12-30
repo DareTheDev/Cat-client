@@ -59,6 +59,7 @@ public class AutoBuilderBot extends Module {
     private BlockPos origin;
     private int index;
     private int timer;
+    private int attempts;
 
     public AutoBuilderBot() {
         super(Categories.Bots, "auto-builder", "Places blocks from a loaded .litematic, .schem, or .nbt schematic.");
@@ -71,6 +72,7 @@ public class AutoBuilderBot extends Module {
             origin = mc.player.blockPosition();
             index = 0;
             timer = 0;
+            attempts = 0;
             info("Loaded %d blocks from %s.", schematic.blocks.size(), file.get());
         } catch (Exception e) {
             error("Failed to load schematic: %s", e.getMessage());
@@ -104,11 +106,24 @@ public class AutoBuilderBot extends Module {
         var current = mc.level.getBlockState(pos);
         if (current.equals(next.state())) {
             index++;
+            attempts = 0;
             return;
         }
 
-        if (!current.isAir() && current.is(next.state().getBlock())) {
+        if (!current.isAir() && !current.canBeReplaced()) {
+            attempts++;
+            if (attempts > 8) {
+                warning("Skipping blocked schematic block at %s.", pos.toShortString());
+                index++;
+                attempts = 0;
+                return;
+            }
             if (BlockUtils.canBreak(pos)) BlockUtils.breakBlock(pos, rotate.get());
+            else {
+                warning("Cannot clear %s for the schematic.", pos.toShortString());
+                index++;
+                attempts = 0;
+            }
             return;
         }
 
@@ -138,6 +153,19 @@ public class AutoBuilderBot extends Module {
 
         if (BlockUtils.place(pos, found, rotate.get(), 50)) {
             timer = delay.get();
+            attempts++;
+            if (attempts > 8) {
+                warning("Skipping schematic block at %s because its state did not match.", pos.toShortString());
+                index++;
+                attempts = 0;
+            }
+        } else {
+            attempts++;
+            if (attempts > 8) {
+                warning("Skipping schematic block at %s after repeated placement failures.", pos.toShortString());
+                index++;
+                attempts = 0;
+            }
         }
     }
 

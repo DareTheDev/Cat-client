@@ -65,5 +65,7 @@ public class CrystalPvpBot extends Module {
         if (armor.get()) BotSupport.enable(this, AutoArmor.class);
         else BotSupport.disable(this, AutoArmor.class);
         BotSupport.enable(this, CrystalAura.class);
+        if (surround.get()) BotSupport.enable(this, Surround.class);
+        else BotSupport.disable(this, Surround.class);
     }
 }

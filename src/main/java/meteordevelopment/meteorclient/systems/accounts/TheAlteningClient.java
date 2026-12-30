@@ -20,8 +20,8 @@ import java.time.format.DateTimeParseException;
 import java.util.UUID;
 
 public class TheAlteningClient {
-    public static final String AUTH_URL = "http://authserver.thealtening.com/authenticate";
-    public static final String JOIN_URL = "http://sessionserver.thealtening.com/session/minecraft/join";
+    public static final String AUTH_URL = "https://authserver.thealtening.com/authenticate";
+    public static final String JOIN_URL = "https://sessionserver.thealtening.com/session/minecraft/join";
     public static final String API_URL = "https://api.thealtening.com/v2";
 
     private static final HttpClient CLIENT = HttpClient.newBuilder()

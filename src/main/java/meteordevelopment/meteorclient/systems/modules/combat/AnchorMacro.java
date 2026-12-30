@@ -89,7 +89,7 @@ public class AnchorMacro extends Module {
 
         if (stage == 1) {
             if (!mc.level.getBlockState(anchorPos).is(Blocks.RESPAWN_ANCHOR)) {
-                FindItemResult anchor = InvUtils.findInHotbar(Items.RESPAWN_ANCHOR);
+                FindItemResult anchor = hotbarItem(Items.RESPAWN_ANCHOR);
                 if (!anchor.found() || !BlockUtils.place(anchorPos, anchor, rotate.get(), 50)) {
                     reset();
                     return;
@@ -107,7 +107,7 @@ public class AnchorMacro extends Module {
                 return;
             }
             if (state.getValue(BlockStateProperties.RESPAWN_ANCHOR_CHARGES) <= 0) {
-                FindItemResult glow = InvUtils.findInHotbar(Items.GLOWSTONE);
+                FindItemResult glow = hotbarItem(Items.GLOWSTONE);
                 if (!glow.found()) {
                     warning("Need glowstone in the hotbar to charge the anchor.");
                     reset();
@@ -123,8 +123,8 @@ public class AnchorMacro extends Module {
         if (stage == 3) {
             int slot = mc.player.getInventory().getSelectedSlot();
             if (mc.player.getMainHandItem().is(Items.GLOWSTONE)) {
-                FindItemResult other = InvUtils.findInHotbar(stack -> !stack.is(Items.GLOWSTONE));
-                if (other.found()) slot = other.slot();
+                int other = hotbarSlot(stack -> !stack.isEmpty() && !stack.is(Items.GLOWSTONE));
+                if (other >= 0) slot = other;
             }
             interact(anchorPos, slot);
             reset();
@@ -137,6 +137,7 @@ public class AnchorMacro extends Module {
             warning("Look at a block to place the anchor.");
             return;
         }
+        if (stage != 0) return;
         previousSlot = mc.player.getInventory().getSelectedSlot();
         anchorPos = pos;
         stage = 1;
@@ -153,6 +154,18 @@ public class AnchorMacro extends Module {
         BlockPos front = mc.player.blockPosition().relative(mc.player.getDirection());
         if (mc.level.getBlockState(front).canBeReplaced()) return front;
         return null;
+    }
+
+    private FindItemResult hotbarItem(net.minecraft.world.item.Item item) {
+        int slot = hotbarSlot(stack -> stack.is(item));
+        return slot < 0 ? new FindItemResult(-1, 0) : new FindItemResult(slot, 1);
+    }
+
+    private int hotbarSlot(java.util.function.Predicate<net.minecraft.world.item.ItemStack> predicate) {
+        for (int i = 0; i < 9; i++) {
+            if (predicate.test(mc.player.getInventory().getItem(i))) return i;
+        }
+        return -1;
     }
 
     private void interact(BlockPos pos, int slot) {

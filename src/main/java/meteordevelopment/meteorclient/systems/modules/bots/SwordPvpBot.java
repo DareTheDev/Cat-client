@@ -71,12 +71,8 @@ public class SwordPvpBot extends Module {
 
     @Override
     public void onDeactivate() {
+        restoreKillAura = false;
         BotSupport.releaseAll(this);
-        if (restoreKillAura) {
-            KillAura aura = Modules.get().get(KillAura.class);
-            if (aura != null && !aura.isActive()) aura.enable();
-            restoreKillAura = false;
-        }
         releaseMovement();
     }
 

@@ -35,7 +35,8 @@ public class SmpPvpBot extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        BotSupport.enable(this, KillAura.class);
+        AutoEat eat = meteordevelopment.meteorclient.systems.modules.Modules.get().get(AutoEat.class);
+        if (eat == null || !eat.eating) BotSupport.enable(this, KillAura.class);
         BotSupport.enable(this, AutoTotem.class);
     }
 }

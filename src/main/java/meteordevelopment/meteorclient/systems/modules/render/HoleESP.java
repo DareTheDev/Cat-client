@@ -172,6 +172,13 @@ public class HoleESP extends Module {
         super(Categories.Render, "hole-esp", "Displays holes that you will take less damage in.");
     }
 
+    @Override
+    public void onDeactivate() {
+        cachedChunk = null;
+        cachedChunkX = Integer.MIN_VALUE;
+        cachedChunkZ = Integer.MIN_VALUE;
+    }
+
     @EventHandler
     private void onTick(TickEvent.Pre event) {
         holePool.freeAll(holes);

@@ -75,13 +75,16 @@ public class PearlWindMacro extends Module {
             return;
         }
 
+        int movedFrom = -1;
         if (!found.isHotbar()) {
+            movedFrom = found.slot();
             InvUtils.move().from(found.slot()).toHotbar(previous);
         } else {
             InvUtils.swap(found.slot(), false);
         }
 
         mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-        if (swapBack.get()) InvUtils.swap(previous, false);
+        if (swapBack.get() && movedFrom >= 0) InvUtils.move().from(previous).to(movedFrom);
+        else if (swapBack.get()) InvUtils.swap(previous, false);
     }
 }
