@@ -146,6 +146,18 @@ public class AutoBuilderBot extends Module {
                     breakIndex = -1;
                     return;
                 }
+                if (current.requiresCorrectToolForDrops() && !mc.player.getMainHandItem().isCorrectToolForDrops(current)) {
+                    FindItemResult tool = InvUtils.findFastestTool(current);
+                    if (!tool.found()) {
+                        warning("Skipping %s because no hotbar tool can harvest it.", pos.toShortString());
+                        index++;
+                        attempts = 0;
+                        breakTicks = 0;
+                        breakIndex = -1;
+                        return;
+                    }
+                    InvUtils.swap(tool.slot(), false);
+                }
                 BlockUtils.breakBlock(pos, rotate.get());
                 return;
             }
