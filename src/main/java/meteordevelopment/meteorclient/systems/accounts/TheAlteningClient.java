@@ -14,10 +14,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.security.cert.CertificateException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.UUID;
+import javax.net.ssl.SSLException;
 
 public class TheAlteningClient {
     public static final String AUTH_URL = "https://authserver.thealtening.com/authenticate";
@@ -26,6 +28,7 @@ public class TheAlteningClient {
 
     private static final HttpClient CLIENT = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(10))
+        .followRedirects(HttpClient.Redirect.NEVER)
         .build();
 
     private final String authUrl;
@@ -59,7 +62,7 @@ public class TheAlteningClient {
         try {
             response = postJson(authUrl, body.toString());
         } catch (IOException e) {
-            return AuthResult.fail("Network error while contacting TheAltening.");
+            return AuthResult.fail(networkError(e, "Network error while contacting TheAltening."));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return AuthResult.fail("Network error while contacting TheAltening.");
@@ -89,12 +92,12 @@ public class TheAlteningClient {
     }
 
     public ApiResult generate(String apiKey) {
-        if (apiKey == null || apiKey.isBlank()) return ApiResult.fail("Save a TheAltening API key first.");
+        if (apiKey == null || apiKey.isBlank()) return ApiResult.fail("No TheAltening API key is saved.");
         return getApi("/generate?key=" + encode(apiKey.trim()), true);
     }
 
     public ApiResult info(String apiKey, String token) {
-        if (apiKey == null || apiKey.isBlank()) return ApiResult.fail("Save a TheAltening API key first.");
+        if (apiKey == null || apiKey.isBlank()) return ApiResult.fail("No TheAltening API key is saved.");
         if (token == null || token.isBlank()) return ApiResult.fail("Enter a TheAltening token.");
         return getApi("/info?key=" + encode(apiKey.trim()) + "&token=" + encode(token.trim()), false);
     }
@@ -113,7 +116,7 @@ public class TheAlteningClient {
             }
             return JoinResult.fail("TheAltening session join failed (HTTP " + response.statusCode() + ").");
         } catch (IOException e) {
-            return JoinResult.fail("Network error while joining with TheAltening.");
+            return JoinResult.fail(networkError(e, "Network error while joining with TheAltening."));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return JoinResult.fail("Network error while joining with TheAltening.");
@@ -123,22 +126,33 @@ public class TheAlteningClient {
     private ApiResult getApi(String path, boolean generate) {
         HttpResponse<String> response;
         try {
+            URI uri = checkedUri(apiUrl + path);
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(apiUrl + path))
+                .uri(uri)
                 .timeout(Duration.ofSeconds(15))
                 .header("Accept", "application/json")
                 .GET()
                 .build();
             response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
         } catch (IOException e) {
-            return ApiResult.fail("Network error while contacting the TheAltening API.");
+            return ApiResult.fail(networkError(e, "Network error while contacting the TheAltening API."));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return ApiResult.fail("Network error while contacting the TheAltening API.");
+        } catch (IllegalArgumentException e) {
+            return ApiResult.fail(e.getMessage());
         }
 
-        if (response.statusCode() == 401 || response.statusCode() == 403) {
-            return ApiResult.fail(apiError(response.body(), "TheAltening API key or token was rejected."));
+        if (response.statusCode() == 401) {
+            return ApiResult.fail("TheAltening API key was rejected.");
+        }
+        if (response.statusCode() == 403) {
+            return ApiResult.fail(generate
+                ? "This TheAltening plan does not include API access."
+                : apiError(response.body(), "TheAltening API key or token was rejected."));
+        }
+        if (response.statusCode() >= 300 && response.statusCode() < 400) {
+            return ApiResult.fail("TheAltening redirected the request. CatClient only uses HTTPS.");
         }
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             return ApiResult.fail("TheAltening API request failed (HTTP " + response.statusCode() + ").");
@@ -152,7 +166,7 @@ public class TheAlteningClient {
             if (expires != null && expired(expires)) return ApiResult.fail("This TheAltening token has expired.");
 
             if (generate) {
-                if (json.has("limit") && json.get("limit").getAsBoolean()) {
+                if (limitReached(json)) {
                     return ApiResult.fail("TheAltening daily alt limit has been reached.");
                 }
                 String token = string(json, "token");
@@ -167,14 +181,60 @@ public class TheAlteningClient {
     }
 
     private HttpResponse<String> postJson(String url, String body) throws IOException, InterruptedException {
+        URI uri;
+        try {
+            uri = checkedUri(url);
+        } catch (IllegalArgumentException e) {
+            throw new IOException(e.getMessage(), e);
+        }
         HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(url))
+            .uri(uri)
             .timeout(Duration.ofSeconds(15))
             .header("Content-Type", "application/json")
             .header("Accept", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build();
-        return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() >= 300 && response.statusCode() < 400) {
+            throw new IOException("TheAltening redirected the request. CatClient only uses HTTPS.");
+        }
+        return response;
+    }
+
+    static URI checkedUri(String url) {
+        URI uri = URI.create(url);
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if ("https".equalsIgnoreCase(scheme)) return uri;
+        if ("http".equalsIgnoreCase(scheme) && isLoopback(host)) return uri;
+        throw new IllegalArgumentException("TheAltening requests must use HTTPS.");
+    }
+
+    private static boolean isLoopback(String host) {
+        return "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host) || "::1".equals(host);
+    }
+
+    static String networkError(Throwable error, String fallback) {
+        Throwable current = error;
+        while (current != null) {
+            if (current instanceof SSLException || current instanceof CertificateException) {
+                return "TheAltening TLS certificate was rejected.";
+            }
+            String message = current.getMessage();
+            if (message != null && (message.contains("only uses HTTPS") || message.contains("must use HTTPS"))) return message;
+            current = current.getCause();
+        }
+        return fallback;
+    }
+
+    private static boolean limitReached(JsonObject json) {
+        if (!json.has("limit") || json.get("limit").isJsonNull()) return false;
+        try {
+            if (json.get("limit").getAsJsonPrimitive().isBoolean()) return json.get("limit").getAsBoolean();
+            return "true".equalsIgnoreCase(json.get("limit").getAsString());
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     static String authError(String body) {

@@ -49,7 +49,7 @@ public class CustomSky extends Module {
     public void onDeactivate() {
         Ambience ambience = Modules.get().get(Ambience.class);
         if (ambience.customSkyColor.get()) ambience.customSkyColor.set(previousCustom);
-        if (appliedColor != null && ambience.overworldSkyColor.get().equals(appliedColor)) {
+        if (appliedColor != null && sameAppliedColor(ambience.overworldSkyColor.get(), appliedColor)) {
             ambience.overworldSkyColor.set(previousColor);
         }
         BotSupport.releaseAll(this);
@@ -59,5 +59,10 @@ public class CustomSky extends Module {
         if (!isActive()) return;
         appliedColor = new SettingColor(value);
         Modules.get().get(Ambience.class).overworldSkyColor.set(new SettingColor(appliedColor));
+    }
+
+    private static boolean sameAppliedColor(SettingColor current, SettingColor applied) {
+        if (current.rainbow && applied.rainbow) return current.a == applied.a;
+        return current.equals(applied);
     }
 }

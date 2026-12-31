@@ -91,10 +91,13 @@ public class AutoDoubleHand extends Module {
         if (previousSlot < 0) previousSlot = mc.player.getInventory().getSelectedSlot();
 
         if (totem.isHotbar()) InvUtils.swap(totem.slot(), false);
-        else if (movedFrom < 0) {
-            movedFrom = totem.slot();
-            movedTo = mc.player.getInventory().getSelectedSlot();
-            InvUtils.move().from(totem.slot()).toHotbar(movedTo);
+        else {
+            if (movedFrom < 0) {
+                movedFrom = totem.slot();
+                movedTo = mc.player.getInventory().getSelectedSlot();
+            }
+            int dest = movedTo >= 0 ? movedTo : mc.player.getInventory().getSelectedSlot();
+            InvUtils.move().from(totem.slot()).toHotbar(dest);
         }
         holding = true;
     }

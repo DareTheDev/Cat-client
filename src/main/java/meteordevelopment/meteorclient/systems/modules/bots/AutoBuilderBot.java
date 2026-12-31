@@ -122,11 +122,11 @@ public class AutoBuilderBot extends Module {
         }
 
         if (!current.isAir() && !current.canBeReplaced()) {
-            if (mc.gameMode.isDestroying()) return;
             if (BlockUtils.canBreak(pos)) {
                 BlockUtils.breakBlock(pos, rotate.get());
                 return;
             }
+            if (mc.gameMode.isDestroying()) return;
             attempts++;
             if (attempts > 8) {
                 warning("Skipping blocked schematic block at %s.", pos.toShortString());

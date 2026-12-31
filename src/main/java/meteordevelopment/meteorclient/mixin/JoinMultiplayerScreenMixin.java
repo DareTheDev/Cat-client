@@ -6,6 +6,7 @@
 package meteordevelopment.meteorclient.mixin;
 
 import meteordevelopment.meteorclient.gui.GuiThemes;
+import meteordevelopment.meteorclient.systems.accounts.AlteningGenerateJoin;
 import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.player.NameProtect;
@@ -45,7 +46,19 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
     private Button proxies;
 
     @Unique
+    private Button generateJoin;
+
+    @Unique
+    private String generateJoinStatus = "";
+
+    @Unique
+    private boolean generateJoinError;
+
+    @Unique
     private static final int BUTTON_WIDTH = 75;
+
+    @Unique
+    private static final int GENERATE_JOIN_WIDTH = 110;
     @Unique
     private static final int BUTTON_HEIGHT = 20;
     @Unique
@@ -81,6 +94,14 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
             );
         }
 
+        if (generateJoin == null) {
+            generateJoin = addRenderableWidget(
+                Button.builder(Component.literal("Generate & Join"), _ -> startGenerateJoin())
+                    .size(GENERATE_JOIN_WIDTH, BUTTON_HEIGHT)
+                    .build()
+            );
+        }
+
         Config config = Config.get();
         Config.ButtonPosition accountPos = config.accountButtonAnchor.get();
         Config.ButtonPosition proxiesPos = config.proxiesButtonAnchor.get();
@@ -89,9 +110,40 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
 
         accounts.setVisible(accountsVisible);
         proxies.setVisible(proxiesVisible);
+        generateJoin.setVisible(true);
+        generateJoin.active = !AlteningGenerateJoin.isRunning();
 
         positionButton(accounts, accountPos, proxiesVisible && proxiesPos == accountPos, true);
         positionButton(proxies, proxiesPos, accountsVisible && accountPos == proxiesPos, false);
+        positionGenerateJoin(accountPos, proxiesPos, accountsVisible, proxiesVisible);
+    }
+
+    @Unique
+    private void startGenerateJoin() {
+        if (AlteningGenerateJoin.isRunning()) return;
+        generateJoin.active = false;
+        generateJoinStatus = "Generating alt...";
+        generateJoinError = false;
+        AlteningGenerateJoin.start(this, null, new AlteningGenerateJoin.Listener() {
+            @Override
+            public void status(String message, boolean error) {
+                generateJoinStatus = message == null ? "" : message;
+                generateJoinError = error;
+            }
+
+            @Override
+            public void finished(boolean loggedIn, boolean connecting) {
+                if (generateJoin != null) generateJoin.active = !connecting;
+            }
+        });
+    }
+
+    @Unique
+    private void positionGenerateJoin(Config.ButtonPosition accountPos, Config.ButtonPosition proxiesPos, boolean accountsVisible, boolean proxiesVisible) {
+        int occupied = 0;
+        if (accountsVisible && accountPos == Config.ButtonPosition.TopRight) occupied += BUTTON_WIDTH + GAP;
+        if (proxiesVisible && proxiesPos == Config.ButtonPosition.TopRight) occupied += BUTTON_WIDTH + GAP;
+        generateJoin.setPosition(this.width - MARGIN - GENERATE_JOIN_WIDTH - occupied, MARGIN);
     }
 
     @Unique
@@ -113,6 +165,11 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
         super.extractRenderState(graphics);
 
         Config config = Config.get();
+
+        if (generateJoinStatus != null && !generateJoinStatus.isEmpty()) {
+            int statusColor = generateJoinError ? Color.fromRGBA(255, 80, 80, 255) : Color.fromRGBA(220, 220, 220, 255);
+            graphics.text(mc.font, generateJoinStatus, this.width - MARGIN - font.width(generateJoinStatus), MARGIN + BUTTON_HEIGHT + 4, statusColor);
+        }
 
         if (!config.showAccountStatus.get() && !config.showProxiesStatus.get()) {
             return;

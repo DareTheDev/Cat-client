@@ -108,7 +108,7 @@ public class MeteorClient implements ClientModInitializer {
             Path marker = FabricLoader.getInstance().getGameDir().resolve("catclient.migration-incomplete");
             if (Files.isDirectory(legacy) && Files.exists(marker)) {
                 LOG.error("CatClient profile migration did not finish. Startup stopped so the previous profile is not replaced.");
-                return;
+                throw new IllegalStateException("CatClient profile migration did not finish. Startup stopped so the previous profile is not replaced.");
             }
             FOLDER.getParentFile().mkdirs();
             FOLDER.mkdir();

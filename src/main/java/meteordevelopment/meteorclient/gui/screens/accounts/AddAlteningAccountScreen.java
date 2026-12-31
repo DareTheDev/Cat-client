@@ -11,6 +11,7 @@ import meteordevelopment.meteorclient.gui.widgets.containers.WTable;
 import meteordevelopment.meteorclient.gui.widgets.input.WTextBox;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
 import meteordevelopment.meteorclient.systems.accounts.Accounts;
+import meteordevelopment.meteorclient.systems.accounts.AlteningGenerateJoin;
 import meteordevelopment.meteorclient.systems.accounts.TheAlteningClient;
 import meteordevelopment.meteorclient.systems.accounts.types.TheAlteningAccount;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
@@ -28,6 +29,9 @@ public class AddAlteningAccountScreen extends AddAccountScreen {
     @Override
     public void initWidgets() {
         WTable t = add(theme.table()).widget();
+
+        status = t.add(theme.label("")).expandX().widget();
+        t.row();
 
         t.add(theme.label("Token: "));
         WTextBox token = t.add(theme.textBox("")).minWidth(400).expandX().widget();
@@ -50,7 +54,7 @@ public class AddAlteningAccountScreen extends AddAccountScreen {
             String key = apiKey.get().trim();
             if (key.isEmpty()) key = Accounts.get().getAlteningApiKey();
             if (key.isEmpty()) {
-                setStatus("Save a TheAltening API key first.", true);
+                setStatus("No TheAltening API key is saved.", true);
                 return;
             }
 
@@ -77,7 +81,28 @@ public class AddAlteningAccountScreen extends AddAccountScreen {
         add.action = () -> addToken(token.get().trim(), apiKey.get().trim());
         t.row();
 
-        status = t.add(theme.label("")).expandX().widget();
+        WButton generateJoin = t.add(theme.button("Generate & Join")).expandX().widget();
+        generateJoin.action = () -> {
+            if (locked || AlteningGenerateJoin.isRunning()) return;
+            locked = true;
+            AlteningGenerateJoin.start(this, apiKey.get(), new AlteningGenerateJoin.Listener() {
+                @Override
+                public void status(String message, boolean error) {
+                    setStatus(message, error);
+                }
+
+                @Override
+                public void finished(boolean loggedIn, boolean connecting) {
+                    locked = false;
+                    if (loggedIn && !connecting) {
+                        onClose();
+                        parent.reload();
+                    }
+                }
+            });
+        };
+        t.row();
+
         enterAction = add.action;
     }
 
