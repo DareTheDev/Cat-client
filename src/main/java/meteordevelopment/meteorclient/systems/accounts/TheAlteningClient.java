@@ -8,18 +8,27 @@ package meteordevelopment.meteorclient.systems.accounts;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.security.cert.CertificateException;
+import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.UUID;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLException;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 
 public class TheAlteningClient {
     public static final String AUTH_URL = "https://authserver.thealtening.com/authenticate";
@@ -31,9 +40,23 @@ public class TheAlteningClient {
         .followRedirects(HttpClient.Redirect.NEVER)
         .build();
 
+    private static final SSLContext INSECURE_CONTEXT = insecureContext();
+
+    private static volatile boolean allowInsecureLogin;
+    private static volatile Runnable insecureUsedListener;
+    private static volatile long lastInsecureWarning;
+
     private final String authUrl;
     private final String joinUrl;
     private final String apiUrl;
+
+    public static void setAllowInsecureLogin(boolean allow) {
+        allowInsecureLogin = allow;
+    }
+
+    public static void setInsecureUsedListener(Runnable listener) {
+        insecureUsedListener = listener;
+    }
 
     public TheAlteningClient() {
         this(AUTH_URL, JOIN_URL, API_URL);
@@ -194,11 +217,140 @@ public class TheAlteningClient {
             .header("Accept", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build();
-        HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        try {
+            return send(CLIENT, request);
+        } catch (IOException e) {
+            if (!allowInsecureLogin || !insecureHost(uri.getHost()) || !tlsFailure(e) || INSECURE_CONTEXT == null) throw e;
+            noteInsecureUse();
+            return postInsecure(uri, body);
+        }
+    }
+
+    private static HttpResponse<String> send(HttpClient client, HttpRequest request) throws IOException, InterruptedException {
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() >= 300 && response.statusCode() < 400) {
             throw new IOException("TheAltening redirected the request. CatClient only uses HTTPS.");
         }
         return response;
+    }
+
+    static boolean insecureHost(String host) {
+        return "authserver.thealtening.com".equalsIgnoreCase(host)
+            || "sessionserver.thealtening.com".equalsIgnoreCase(host);
+    }
+
+    private static boolean tlsFailure(Throwable error) {
+        Throwable current = error;
+        while (current != null) {
+            if (current instanceof SSLException || current instanceof CertificateException) return true;
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    private static void noteInsecureUse() {
+        long now = System.currentTimeMillis();
+        if (now - lastInsecureWarning < 4000) return;
+        lastInsecureWarning = now;
+        Runnable listener = insecureUsedListener;
+        if (listener != null) listener.run();
+    }
+
+    private static HttpResponse<String> postInsecure(URI uri, String body) throws IOException {
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || !insecureHost(uri.getHost())) {
+            throw new IOException("TheAltening requests must use HTTPS.");
+        }
+
+        HttpsURLConnection connection = (HttpsURLConnection) uri.toURL().openConnection();
+        connection.setSSLSocketFactory(INSECURE_CONTEXT.getSocketFactory());
+        connection.setHostnameVerifier((host, session) -> insecureHost(host));
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(10_000);
+        connection.setReadTimeout(15_000);
+        connection.setRequestMethod("POST");
+        connection.setDoOutput(true);
+        connection.setRequestProperty("Content-Type", "application/json");
+        connection.setRequestProperty("Accept", "application/json");
+
+        try (OutputStream out = connection.getOutputStream()) {
+            out.write(body.getBytes(StandardCharsets.UTF_8));
+        }
+
+        int status = connection.getResponseCode();
+        if (status >= 300 && status < 400) {
+            connection.disconnect();
+            throw new IOException("TheAltening redirected the request. CatClient only uses HTTPS.");
+        }
+
+        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+        String responseBody = stream == null ? "" : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        connection.disconnect();
+        return new SimpleResponse(status, responseBody);
+    }
+
+    private static SSLContext insecureContext() {
+        try {
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, new TrustManager[] { new X509TrustManager() {
+                @Override
+                public void checkClientTrusted(X509Certificate[] chain, String authType) {
+                }
+
+                @Override
+                public void checkServerTrusted(X509Certificate[] chain, String authType) {
+                }
+
+                @Override
+                public X509Certificate[] getAcceptedIssuers() {
+                    return new X509Certificate[0];
+                }
+            } }, new SecureRandom());
+            return context;
+        } catch (GeneralSecurityException e) {
+            return null;
+        }
+    }
+
+    private record SimpleResponse(int status, String body) implements HttpResponse<String> {
+        @Override
+        public int statusCode() {
+            return status;
+        }
+
+        @Override
+        public HttpRequest request() {
+            return null;
+        }
+
+        @Override
+        public java.util.Optional<HttpResponse<String>> previousResponse() {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public java.net.http.HttpHeaders headers() {
+            return java.net.http.HttpHeaders.of(java.util.Map.of(), (a, b) -> true);
+        }
+
+        @Override
+        public String body() {
+            return body;
+        }
+
+        @Override
+        public java.util.Optional<javax.net.ssl.SSLSession> sslSession() {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public URI uri() {
+            return null;
+        }
+
+        @Override
+        public HttpClient.Version version() {
+            return HttpClient.Version.HTTP_1_1;
+        }
     }
 
     static URI checkedUri(String url) {

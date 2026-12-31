@@ -212,6 +212,21 @@ public class Config extends System<Config> {
         .build()
     );
 
+    public final Setting<Boolean> alteningGenerateJoin = sgMisc.add(new BoolSetting.Builder()
+        .name("altening-generate-and-join")
+        .description("Show the one-click TheAltening Generate & Join button.")
+        .defaultValue(true)
+        .build()
+    );
+
+    public final Setting<Boolean> allowInsecureAlteningLogin = sgMisc.add(new BoolSetting.Builder()
+        .name("allow-insecure-altening-login")
+        .description("Warning: lets TheAltening login continue when the certificate check fails. The alt token can be read by anyone on the network. HTTPS is still tried first. This does not affect Microsoft or Mojang login.")
+        .defaultValue(false)
+        .onChanged(value -> meteordevelopment.meteorclient.systems.accounts.TheAlteningClient.setAllowInsecureLogin(value))
+        .build()
+    );
+
     public List<String> dontShowAgainPrompts = new ArrayList<>();
 
     public Config() {
@@ -237,6 +252,7 @@ public class Config extends System<Config> {
     public Config fromTag(CompoundTag tag) {
         if (tag.contains("settings")) settings.fromTag(tag.getCompoundOrEmpty("settings"));
         if (tag.contains("dontShowAgainPrompts")) dontShowAgainPrompts = listFromTag(tag, "dontShowAgainPrompts");
+        meteordevelopment.meteorclient.systems.accounts.TheAlteningClient.setAllowInsecureLogin(allowInsecureAlteningLogin.get());
 
         return this;
     }

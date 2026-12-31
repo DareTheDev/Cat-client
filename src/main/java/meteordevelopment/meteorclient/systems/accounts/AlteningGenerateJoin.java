@@ -9,6 +9,7 @@ import meteordevelopment.meteorclient.gui.WidgetScreen;
 import meteordevelopment.meteorclient.mixin.JoinMultiplayerScreenAccessor;
 import meteordevelopment.meteorclient.mixin.NetworkServerEntryAccessor;
 import meteordevelopment.meteorclient.systems.accounts.types.TheAlteningAccount;
+import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.misc.AutoReconnect;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
@@ -41,7 +42,18 @@ public final class AlteningGenerateJoin {
         return RUNNING.get();
     }
 
+    public static boolean enabled() {
+        Config config = Config.get();
+        return config == null || config.alteningGenerateJoin.get();
+    }
+
     public static void start(Screen origin, String apiKeyOverride, Listener listener) {
+        if (!enabled()) {
+            listener.status("Generate & Join is turned off.", true);
+            listener.finished(false, false);
+            return;
+        }
+
         if (!RUNNING.compareAndSet(false, true)) {
             listener.status("Generate & Join is already running.", true);
             listener.finished(false, false);

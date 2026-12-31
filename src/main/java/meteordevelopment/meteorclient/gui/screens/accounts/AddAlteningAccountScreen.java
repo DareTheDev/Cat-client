@@ -10,7 +10,9 @@ import meteordevelopment.meteorclient.gui.widgets.WLabel;
 import meteordevelopment.meteorclient.gui.widgets.containers.WTable;
 import meteordevelopment.meteorclient.gui.widgets.input.WTextBox;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
+import meteordevelopment.meteorclient.gui.widgets.pressable.WCheckbox;
 import meteordevelopment.meteorclient.systems.accounts.Accounts;
+import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.accounts.AlteningGenerateJoin;
 import meteordevelopment.meteorclient.systems.accounts.TheAlteningClient;
 import meteordevelopment.meteorclient.systems.accounts.types.TheAlteningAccount;
@@ -81,26 +83,45 @@ public class AddAlteningAccountScreen extends AddAccountScreen {
         add.action = () -> addToken(token.get().trim(), apiKey.get().trim());
         t.row();
 
-        WButton generateJoin = t.add(theme.button("Generate & Join")).expandX().widget();
-        generateJoin.action = () -> {
-            if (locked || AlteningGenerateJoin.isRunning()) return;
-            locked = true;
-            AlteningGenerateJoin.start(this, apiKey.get(), new AlteningGenerateJoin.Listener() {
-                @Override
-                public void status(String message, boolean error) {
-                    setStatus(message, error);
-                }
-
-                @Override
-                public void finished(boolean loggedIn, boolean connecting) {
-                    locked = false;
-                    if (loggedIn && !connecting) {
-                        onClose();
-                        parent.reload();
+        if (AlteningGenerateJoin.enabled()) {
+            WButton generateJoin = t.add(theme.button("Generate & Join")).expandX().widget();
+            generateJoin.action = () -> {
+                if (locked || AlteningGenerateJoin.isRunning()) return;
+                locked = true;
+                AlteningGenerateJoin.start(this, apiKey.get(), new AlteningGenerateJoin.Listener() {
+                    @Override
+                    public void status(String message, boolean error) {
+                        setStatus(message, error);
                     }
-                }
-            });
+
+                    @Override
+                    public void finished(boolean loggedIn, boolean connecting) {
+                        locked = false;
+                        if (loggedIn && !connecting) {
+                            onClose();
+                            parent.reload();
+                        }
+                    }
+                });
+            };
+            t.row();
+        }
+
+        t.add(theme.label("Generate & Join: "));
+        WCheckbox generateJoinToggle = t.add(theme.checkbox(Config.get().alteningGenerateJoin.get())).widget();
+        generateJoinToggle.action = () -> {
+            Config.get().alteningGenerateJoin.set(generateJoinToggle.checked);
+            reload();
         };
+        t.row();
+
+        t.add(theme.label("Allow insecure TheAltening login: "));
+        WCheckbox insecure = t.add(theme.checkbox(Config.get().allowInsecureAlteningLogin.get())).widget();
+        insecure.action = () -> Config.get().allowInsecureAlteningLogin.set(insecure.checked);
+        t.row();
+
+        WLabel warning = t.add(theme.label("Warning: the alt token can be read by anyone on the network.")).expandX().widget();
+        warning.color = new Color(255, 180, 80);
         t.row();
 
         enterAction = add.action;

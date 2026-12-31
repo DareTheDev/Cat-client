@@ -14,6 +14,7 @@ import meteordevelopment.meteorclient.gui.GuiThemes;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
 import meteordevelopment.meteorclient.gui.tabs.Tabs;
 import meteordevelopment.meteorclient.systems.Systems;
+import meteordevelopment.meteorclient.systems.accounts.TheAlteningClient;
 import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.hud.screens.AddHudElementScreen;
 import meteordevelopment.meteorclient.systems.hud.screens.HudEditorScreen;
@@ -30,6 +31,7 @@ import meteordevelopment.meteorclient.utils.misc.Version;
 import meteordevelopment.meteorclient.utils.misc.input.KeyAction;
 import meteordevelopment.meteorclient.utils.misc.input.KeyBinds;
 import meteordevelopment.meteorclient.utils.network.OnlinePlayers;
+import meteordevelopment.meteorclient.utils.render.MeteorToast;
 import meteordevelopment.orbit.EventBus;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.IEventBus;
@@ -40,6 +42,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.MixinEnvironment;
@@ -150,6 +153,13 @@ public class MeteorClient implements ClientModInitializer {
 
         // Load configs
         Systems.load();
+        TheAlteningClient.setAllowInsecureLogin(Config.get().allowInsecureAlteningLogin.get());
+        TheAlteningClient.setInsecureUsedListener(() -> mc.execute(() -> mc.gui.toastManager().addToast(
+            new MeteorToast.Builder("Insecure TheAltening login")
+                .icon(Items.BARRIER)
+                .text("The alt token can be read by anyone on the network.")
+                .build()
+        )));
 
         // Post init
         ReflectInit.init(PostInit.class);

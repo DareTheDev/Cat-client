@@ -110,8 +110,8 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
 
         accounts.setVisible(accountsVisible);
         proxies.setVisible(proxiesVisible);
-        generateJoin.setVisible(true);
-        generateJoin.active = !AlteningGenerateJoin.isRunning();
+        generateJoin.setVisible(AlteningGenerateJoin.enabled());
+        generateJoin.active = AlteningGenerateJoin.enabled() && !AlteningGenerateJoin.isRunning();
 
         positionButton(accounts, accountPos, proxiesVisible && proxiesPos == accountPos, true);
         positionButton(proxies, proxiesPos, accountsVisible && accountPos == proxiesPos, false);
@@ -120,7 +120,7 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
 
     @Unique
     private void startGenerateJoin() {
-        if (AlteningGenerateJoin.isRunning()) return;
+        if (!AlteningGenerateJoin.enabled() || AlteningGenerateJoin.isRunning()) return;
         generateJoin.active = false;
         generateJoinStatus = "Generating alt...";
         generateJoinError = false;

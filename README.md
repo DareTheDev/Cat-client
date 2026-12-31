@@ -20,7 +20,7 @@ CatClient by DareTheDev, based on Meteor Client.
 - Base Alert can RTP, scan for storage, spawners, and beds, then log the find and add a waypoint. Chunk Finder highlights new, old, and unusual chunks.
 - HUD editor with drag, snap, and scroll-to-resize. Default HUD shows the CatClient watermark, active modules, coordinates, FPS, and ping.
 - Friends are ignored by combat targeting that checks friend membership. Enemies are highlighted in ESP and nametags. Waypoints can be sent to Baritone with Go to. Do not install CatClient together with Meteor Client.
-- TheAltening Generate & Join uses the saved API key to create an alt, add it, log in, and connect to the selected or last server.
+- TheAltening Generate & Join uses the saved API key to create an alt, add it, log in, and connect to the selected or last server. The button is on by default and can be turned off. Allow insecure TheAltening login is off by default. When it is on, login still tries HTTPS first, and a failed certificate check is accepted only for the TheAltening auth and session hosts. The alt token can then be read by anyone on the network.
 
 ## Supported version
 
