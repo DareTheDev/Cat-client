@@ -107,7 +107,8 @@ public class MeteorClient implements ClientModInitializer {
             Path legacy = FabricLoader.getInstance().getGameDir().resolve("meteor-client");
             Path marker = FabricLoader.getInstance().getGameDir().resolve("catclient.migration-incomplete");
             if (Files.isDirectory(legacy) && Files.exists(marker)) {
-                LOG.error("CatClient profile migration did not finish. The previous profile was left unchanged.");
+                LOG.error("CatClient profile migration did not finish. Startup stopped so the previous profile is not replaced.");
+                return;
             }
             FOLDER.getParentFile().mkdirs();
             FOLDER.mkdir();
@@ -207,14 +208,13 @@ public class MeteorClient implements ClientModInitializer {
 
     private static void migrateLegacyProfile() {
         Path marker = FabricLoader.getInstance().getGameDir().resolve("catclient.migration-incomplete");
-        if (FOLDER.exists() && !Files.exists(marker)) return;
         if (FOLDER.exists()) {
             try {
-                deleteTree(FOLDER.toPath());
+                Files.deleteIfExists(marker);
             } catch (IOException e) {
-                LOG.error("Failed to clear an incomplete CatClient profile.", e);
-                return;
+                LOG.error("Failed to clear the profile migration marker.", e);
             }
+            return;
         }
 
         Path legacy = FabricLoader.getInstance().getGameDir().resolve("meteor-client");

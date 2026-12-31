@@ -114,11 +114,10 @@ public class AutoTotem extends Module {
         ticks = 0;
         FindItemResult result = InvUtils.find(Items.TOTEM_OF_UNDYING);
         if (result.found() && mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING) {
-            int slot = result.slot();
             mc.execute(() -> {
-                if (mc.player != null && mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING) {
-                    InvUtils.move().from(slot).toOffhand();
-                }
+                if (mc.player == null || mc.player.getOffhandItem().getItem() == Items.TOTEM_OF_UNDYING) return;
+                FindItemResult current = InvUtils.find(Items.TOTEM_OF_UNDYING);
+                if (current.found()) InvUtils.move().from(current.slot()).toOffhand();
             });
             locked = true;
         }

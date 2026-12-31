@@ -41,7 +41,7 @@ public class CustomSky extends Module {
         previousColor = new SettingColor(ambience.overworldSkyColor.get());
         ambience.customSkyColor.set(true);
         appliedColor = new SettingColor(color.get());
-        ambience.overworldSkyColor.set(appliedColor);
+        ambience.overworldSkyColor.set(new SettingColor(appliedColor));
         BotSupport.enable(this, Ambience.class);
     }
 
@@ -58,6 +58,6 @@ public class CustomSky extends Module {
     private void applyColor(SettingColor value) {
         if (!isActive()) return;
         appliedColor = new SettingColor(value);
-        Modules.get().get(Ambience.class).overworldSkyColor.set(appliedColor);
+        Modules.get().get(Ambience.class).overworldSkyColor.set(new SettingColor(appliedColor));
     }
 }

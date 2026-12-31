@@ -47,6 +47,7 @@ public class ShieldBreaker extends Module {
     );
 
     private int previousSlot = -1;
+    private int axeSlot = -1;
     private int restoreTimer;
 
     public ShieldBreaker() {
@@ -96,17 +97,20 @@ public class ShieldBreaker extends Module {
         }
         if (slot < 0) return false;
         previousSlot = mc.player.getInventory().getSelectedSlot();
+        axeSlot = slot;
         InvUtils.swap(slot, false);
         return true;
     }
 
     private void restore() {
-        if (previousSlot < 0 || !swapBack.get()) {
+        if (previousSlot < 0 || !swapBack.get() || mc.player.getInventory().getSelectedSlot() != axeSlot) {
             previousSlot = -1;
+            axeSlot = -1;
             return;
         }
         InvUtils.swap(previousSlot, false);
         previousSlot = -1;
+        axeSlot = -1;
     }
 
     private Player nearestBlocking() {

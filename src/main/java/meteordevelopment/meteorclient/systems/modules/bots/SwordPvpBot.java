@@ -55,6 +55,7 @@ public class SwordPvpBot extends Module {
     private boolean strafeLeft = true;
     private float lastAttackStrength = 1;
     private boolean restoreKillAura;
+    private boolean killAuraWasActive;
 
     public SwordPvpBot() {
         super(Categories.Bots, "sword-pvp-bot", "Sword PvP helper with Kill Aura, W-taps, strafing, and criticals.");
@@ -62,6 +63,8 @@ public class SwordPvpBot extends Module {
 
     @Override
     public void onActivate() {
+        KillAura existing = Modules.get().get(KillAura.class);
+        killAuraWasActive = existing != null && existing.isActive();
         BotSupport.enable(this, KillAura.class);
         if (crits.get()) BotSupport.enable(this, Criticals.class);
         tapTimer = 0;
@@ -71,6 +74,10 @@ public class SwordPvpBot extends Module {
 
     @Override
     public void onDeactivate() {
+        if (restoreKillAura && killAuraWasActive) {
+            KillAura aura = Modules.get().get(KillAura.class);
+            if (aura != null && !aura.isActive()) aura.enable();
+        }
         restoreKillAura = false;
         BotSupport.releaseAll(this);
         releaseMovement();

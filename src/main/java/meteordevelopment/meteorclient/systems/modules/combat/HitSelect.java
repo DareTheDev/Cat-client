@@ -64,10 +64,7 @@ public class HitSelect extends Module {
     public static boolean allowAttack() {
         HitSelect module = Modules.get().get(HitSelect.class);
         if (module == null || !module.isActive()) return true;
-        if (module.ready()) {
-            module.waited = 0;
-            return true;
-        }
+        if (module.ready()) return true;
         module.waited++;
         return module.waited >= module.maxWait.get();
     }

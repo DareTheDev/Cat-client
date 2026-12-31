@@ -11,6 +11,7 @@ import meteordevelopment.meteorclient.systems.modules.bots.BotSupport;
 
 public class PlayerESP extends Module {
     private boolean addedPlayer;
+    private java.util.Set<?> modifiedEntities;
 
     public PlayerESP() {
         super(Categories.Render, "player-esp", "Highlights players using Meteor ESP.");
@@ -28,6 +29,7 @@ public class PlayerESP extends Module {
                 if (!types.contains(net.minecraft.world.entity.EntityTypes.PLAYER)) {
                     types.add(net.minecraft.world.entity.EntityTypes.PLAYER);
                     addedPlayer = true;
+                    modifiedEntities = types;
                 }
             }
         }
@@ -40,9 +42,10 @@ public class PlayerESP extends Module {
             ESP esp = meteordevelopment.meteorclient.systems.modules.Modules.get().get(ESP.class);
             if (esp != null) {
                 var entities = esp.settings.get("entities");
-                if (entities != null && entities.get() instanceof java.util.Set<?> set) {
-                    set.remove(net.minecraft.world.entity.EntityTypes.PLAYER);
+                if (entities != null && entities.get() == modifiedEntities) {
+                    modifiedEntities.remove(net.minecraft.world.entity.EntityTypes.PLAYER);
                 }
+                modifiedEntities = null;
             }
             addedPlayer = false;
         }

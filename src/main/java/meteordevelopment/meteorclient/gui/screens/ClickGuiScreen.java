@@ -445,15 +445,14 @@ public class ClickGuiScreen extends TabScreen {
             List<Tab> extras = new ArrayList<>();
             for (Tab tab : Tabs.get()) {
                 String name = tab.name;
-                if (name.equals("Modules") || name.equals("Friends") || name.equals("Config") || name.equals("GUI") || name.equals("HUD") || name.equals("Profiles")) continue;
+                if (name.equals("Modules") || name.equals("Friends") || name.equals("Config") || name.equals("GUI") || name.equals("HUD") || name.equals("Profiles") || name.equals("Bots")) continue;
                 extras.add(tab);
             }
             return extras;
         }
 
         private double generalTop() {
-            int rows = 6 + extraTabs().size();
-            return panelY + panelH - theme.scale(36) - rows * (theme.scale(26) + theme.scale(3));
+            return panelY + panelH - theme.scale(184);
         }
 
         @Override
@@ -526,12 +525,14 @@ public class ClickGuiScreen extends TabScreen {
                 }
 
                 List<Tab> extras = extraTabs();
-                for (int i = 0; i < extras.size(); i++) {
-                    double extraY = generalY + (pages.length + i) * (itemH + theme.scale(3));
-                    if (hit(mx, my, panelX + theme.scale(10), extraY, sidebarW - theme.scale(20), itemH)) {
-                        extras.get(i).openScreen(theme);
+                double extraY = y;
+                for (Tab tab : extras) {
+                    if (extraY >= categoryListTop() && extraY + itemH <= listBottom
+                        && hit(mx, my, panelX + theme.scale(10), extraY, sidebarW - theme.scale(20), itemH)) {
+                        tab.openScreen(theme);
                         return true;
                     }
+                    extraY += itemH + theme.scale(3);
                 }
 
                 if (hit(mx, my, panelX + theme.scale(10), panelY + panelH - theme.scale(36), sidebarW - theme.scale(20), theme.scale(26))) {
@@ -548,7 +549,7 @@ public class ClickGuiScreen extends TabScreen {
             double mx = mc.mouseHandler.getScaledXPos(mc.getWindow());
             double my = mc.mouseHandler.getScaledYPos(mc.getWindow());
             if (mx >= panelX && mx <= panelX + sidebarW && my >= categoryListTop() && my <= categoryListBottom()) {
-                double content = (categories.size() + 1) * (theme.scale(26) + theme.scale(3));
+                double content = (categories.size() + 1 + extraTabs().size()) * (theme.scale(26) + theme.scale(3));
                 double max = Math.max(0, content - (categoryListBottom() - categoryListTop()));
                 categoryScroll = Math.clamp(categoryScroll - amount * theme.scale(18), 0, max);
                 return true;
@@ -590,16 +591,16 @@ public class ClickGuiScreen extends TabScreen {
                 drawSidebarItem(renderer, mouseX, mouseY, y, listBottom, category.name, active, category.icon.get());
                 y += itemH + theme.scale(3);
             }
+            for (Tab tab : extraTabs()) {
+                drawSidebarItem(renderer, mouseX, mouseY, y, listBottom, tab.name, false, null);
+                y += itemH + theme.scale(3);
+            }
 
             double generalY = generalTop();
             String[] labels = {"Friends", "Waypoints", "Profiles", "GUI", "Config"};
             Page[] pages = {Page.Friends, Page.Waypoints, Page.Profiles, Page.Gui, Page.Config};
             for (int i = 0; i < labels.length; i++) {
                 drawGeneral(renderer, mouseX, mouseY, generalY + i * (itemH + theme.scale(3)), labels[i], page == pages[i]);
-            }
-            List<Tab> extras = extraTabs();
-            for (int i = 0; i < extras.size(); i++) {
-                drawGeneral(renderer, mouseX, mouseY, generalY + (labels.length + i) * (itemH + theme.scale(3)), extras.get(i).name, false);
             }
             drawGeneral(renderer, mouseX, mouseY, panelY + panelH - theme.scale(36), "HUD Editor", false);
 

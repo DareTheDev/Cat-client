@@ -40,6 +40,7 @@ public class AutoDoubleHand extends Module {
 
     private int previousSlot = -1;
     private int movedFrom = -1;
+    private int movedTo = -1;
     private boolean holding;
 
     public AutoDoubleHand() {
@@ -90,21 +91,23 @@ public class AutoDoubleHand extends Module {
         if (previousSlot < 0) previousSlot = mc.player.getInventory().getSelectedSlot();
 
         if (totem.isHotbar()) InvUtils.swap(totem.slot(), false);
-        else {
+        else if (movedFrom < 0) {
             movedFrom = totem.slot();
-            InvUtils.move().from(totem.slot()).toHotbar(mc.player.getInventory().getSelectedSlot());
+            movedTo = mc.player.getInventory().getSelectedSlot();
+            InvUtils.move().from(totem.slot()).toHotbar(movedTo);
         }
         holding = true;
     }
 
     private void restoreSlot() {
         if (restore.get() && movedFrom >= 0) {
-            InvUtils.move().from(mc.player.getInventory().getSelectedSlot()).to(movedFrom);
+            InvUtils.move().from(movedTo >= 0 ? movedTo : mc.player.getInventory().getSelectedSlot()).to(movedFrom);
         } else if (previousSlot >= 0 && restore.get()) {
             InvUtils.swap(previousSlot, false);
         }
         previousSlot = -1;
         movedFrom = -1;
+        movedTo = -1;
         holding = false;
     }
 }
