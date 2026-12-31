@@ -19,11 +19,19 @@ public class BotsTab extends Tab {
 
     @Override
     public TabScreen createScreen(GuiTheme theme) {
+        if (theme instanceof meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme meteor
+            && meteor.guiMode.get() == meteordevelopment.meteorclient.gui.themes.meteor.GuiMode.Dropdown) {
+            return new meteordevelopment.meteorclient.gui.screens.DropdownGuiScreen(theme);
+        }
         return new ClickGuiScreen(theme, this, Categories.Bots);
     }
 
     @Override
     public boolean isScreen(Screen screen) {
-        return screen instanceof ClickGuiScreen;
+        return themeScreen(screen);
+    }
+
+    private static boolean themeScreen(Screen screen) {
+        return screen instanceof ClickGuiScreen || screen instanceof meteordevelopment.meteorclient.gui.screens.DropdownGuiScreen;
     }
 }

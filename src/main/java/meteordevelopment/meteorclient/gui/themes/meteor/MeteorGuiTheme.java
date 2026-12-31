@@ -91,6 +91,50 @@ public class MeteorGuiTheme extends GuiTheme {
         .build()
     );
 
+    public final Setting<GuiMode> guiMode = sgGeneral.add(new EnumSetting.Builder<GuiMode>()
+        .name("gui-mode")
+        .description("ClickGUI is one frosted window. Dropdown shows a movable column for each category.")
+        .defaultValue(GuiMode.ClickGui)
+        .onChanged(_ -> {
+            if (mc.gui.screen() instanceof WidgetScreen widgetScreen) widgetScreen.invalidate();
+        })
+        .build()
+    );
+
+    public final Setting<Integer> guiBlur = sgGeneral.add(new IntSetting.Builder()
+        .name("gui-blur")
+        .description("Background blur behind the module menus. The world is blurred once, then the menu is drawn sharp on top.")
+        .defaultValue(8)
+        .range(0, 16)
+        .sliderMax(16)
+        .build()
+    );
+
+    public final Setting<Integer> guiOpacity = sgGeneral.add(new IntSetting.Builder()
+        .name("gui-opacity")
+        .description("Opacity of the frosted menu panels.")
+        .defaultValue(196)
+        .range(80, 255)
+        .sliderRange(80, 255)
+        .build()
+    );
+
+    public final Setting<Double> guiAnimationSpeed = sgGeneral.add(new DoubleSetting.Builder()
+        .name("gui-animation-speed")
+        .description("Speed of menu open, hover, and toggle animations.")
+        .defaultValue(1)
+        .range(0.2, 3)
+        .sliderRange(0.2, 3)
+        .build()
+    );
+
+    public final Setting<Boolean> guiCompact = sgGeneral.add(new BoolSetting.Builder()
+        .name("gui-compact")
+        .description("Use a tighter spacing grid in both module menus.")
+        .defaultValue(false)
+        .build()
+    );
+
     // Colors
 
     public final Setting<SettingColor> accentColor = color("accent", "Main color of the GUI.", new SettingColor(232, 160, 74));
@@ -402,12 +446,13 @@ public class MeteorGuiTheme extends GuiTheme {
 
     @Override
     public TabScreen modulesScreen() {
+        if (guiMode.get() == GuiMode.Dropdown) return new meteordevelopment.meteorclient.gui.screens.DropdownGuiScreen(this);
         return new ClickGuiScreen(this, meteordevelopment.meteorclient.gui.tabs.Tabs.get(meteordevelopment.meteorclient.gui.tabs.builtin.ModulesTab.class), null);
     }
 
     @Override
     public boolean isModulesScreen(Screen screen) {
-        return screen instanceof ClickGuiScreen;
+        return screen instanceof ClickGuiScreen || screen instanceof meteordevelopment.meteorclient.gui.screens.DropdownGuiScreen;
     }
 
     public class ThreeStateColorSetting {

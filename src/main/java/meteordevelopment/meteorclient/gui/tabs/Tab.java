@@ -19,7 +19,8 @@ public abstract class Tab {
 
     public void openScreen(GuiTheme theme) {
         TabScreen screen = this.createScreen(theme);
-        if (!(screen instanceof meteordevelopment.meteorclient.gui.screens.ClickGuiScreen)) {
+        if (!(screen instanceof meteordevelopment.meteorclient.gui.screens.ClickGuiScreen)
+            && !(screen instanceof meteordevelopment.meteorclient.gui.screens.DropdownGuiScreen)) {
             screen.addDirect(theme.topBar()).top().centerX();
         }
         mc.gui.setScreen(screen);

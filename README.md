@@ -10,7 +10,7 @@ CatClient by DareTheDev, based on Meteor Client.
 
 ## Features
 
-- A single ClickGUI with a category sidebar, search, pinned modules, and module cards that show the keybind. Left click toggles a module, right click opens its settings.
+- Two module menus, switchable in GUI settings. ClickGUI is the default: a frosted window with a category sidebar, search, filter pills, and module cards. Dropdown shows a movable column for each category. Left click toggles a module, right click opens its settings.
 - 15 bots in a Bots tab.
   - Combat: Crystal PvP, Sword PvP, Mace PvP, UHC PvP, and SMP PvP.
   - Utility: Auto Builder, Area Miner, Auto Ore Miner, Tree Farmer, Elytra Finder, Elytra Pilot, Villager Trader, Base Alert, Anchor Hunter, and Auto TPA.

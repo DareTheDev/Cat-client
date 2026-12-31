@@ -260,7 +260,7 @@ public abstract class GuiTheme implements ISerializable<GuiTheme> {
     }
 
     public boolean isModulesScreen(Screen screen) {
-        return screen instanceof ClickGuiScreen;
+        return screen instanceof ClickGuiScreen || screen instanceof meteordevelopment.meteorclient.gui.screens.DropdownGuiScreen;
     }
 
     public WidgetScreen moduleScreen(Module module) {
