@@ -70,7 +70,10 @@ public class AutoDoubleHand extends Module {
         if (packet.getEventId() != EntityEvent.PROTECTED_FROM_DEATH) return;
         Entity entity = packet.getEntity(mc.level);
         if (entity != mc.player) return;
-        equipMainHand();
+        mc.execute(() -> {
+            if (!isActive() || mc.player == null) return;
+            equipMainHand();
+        });
     }
 
     private void equipMainHand() {
@@ -92,11 +95,15 @@ public class AutoDoubleHand extends Module {
 
         if (totem.isHotbar()) InvUtils.swap(totem.slot(), false);
         else {
+            int dest = movedTo >= 0 ? movedTo : mc.player.getInventory().getSelectedSlot();
+            if (meteordevelopment.meteorclient.utils.player.SlotUtils.indexToId(totem.slot()) == -1
+                || meteordevelopment.meteorclient.utils.player.SlotUtils.indexToId(dest) == -1) {
+                return;
+            }
             if (movedFrom < 0) {
                 movedFrom = totem.slot();
-                movedTo = mc.player.getInventory().getSelectedSlot();
+                movedTo = dest;
             }
-            int dest = movedTo >= 0 ? movedTo : mc.player.getInventory().getSelectedSlot();
             InvUtils.move().from(totem.slot()).toHotbar(dest);
         }
         holding = true;
@@ -105,7 +112,8 @@ public class AutoDoubleHand extends Module {
     private void restoreSlot() {
         if (restore.get() && movedFrom >= 0) {
             InvUtils.move().from(movedTo >= 0 ? movedTo : mc.player.getInventory().getSelectedSlot()).to(movedFrom);
-        } else if (previousSlot >= 0 && restore.get()) {
+        }
+        if (previousSlot >= 0 && restore.get()) {
             InvUtils.swap(previousSlot, false);
         }
         previousSlot = -1;

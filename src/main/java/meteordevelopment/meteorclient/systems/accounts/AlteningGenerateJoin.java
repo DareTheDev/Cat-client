@@ -28,6 +28,7 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public final class AlteningGenerateJoin {
     private static final AtomicBoolean RUNNING = new AtomicBoolean();
+    private static final java.util.concurrent.atomic.AtomicInteger RUN = new java.util.concurrent.atomic.AtomicInteger();
 
     private AlteningGenerateJoin() {
     }
@@ -72,18 +73,19 @@ public final class AlteningGenerateJoin {
         Accounts.get().setAlteningApiKey(key);
         ServerTarget target = resolveTarget(origin);
         String savedKey = key;
+        int run = RUN.incrementAndGet();
         listener.status("Generating alt...", false);
 
         MeteorExecutor.execute(() -> {
             try {
-                run(savedKey, target, origin, listener);
+                run(savedKey, target, origin, run, listener);
             } catch (RuntimeException e) {
                 fail(listener, "Generate failed.");
             }
         });
     }
 
-    private static void run(String key, ServerTarget target, Screen origin, Listener listener) {
+    private static void run(String key, ServerTarget target, Screen origin, int run, Listener listener) {
         TheAlteningClient.ApiResult generated = new TheAlteningClient().generate(key);
         if (!generated.success()) {
             fail(listener, generateError(generated.error()));
@@ -115,11 +117,27 @@ public final class AlteningGenerateJoin {
 
         status(listener, "Connecting to " + target.label() + "...", false);
         mc.execute(() -> {
+            if (RUN.get() != run || mc.level != null || mc.gui.screen() instanceof ConnectScreen || !stillOnOrigin(origin)) {
+                RUNNING.set(false);
+                listener.status("Logged in. Connection skipped because the screen changed.", false);
+                listener.finished(true, false);
+                return;
+            }
             Screen parent = connectParent(origin);
             ConnectScreen.startConnecting(parent, mc, target.address(), target.data(), false, null);
             RUNNING.set(false);
             listener.finished(true, true);
         });
+    }
+
+    private static boolean stillOnOrigin(Screen origin) {
+        Screen screen = mc.gui.screen();
+        while (screen != null) {
+            if (screen == origin) return true;
+            if (screen instanceof WidgetScreen widget) screen = widget.parent;
+            else return false;
+        }
+        return false;
     }
 
     private static void status(Listener listener, String message, boolean error) {

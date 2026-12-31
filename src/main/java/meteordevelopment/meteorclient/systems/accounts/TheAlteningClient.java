@@ -276,16 +276,23 @@ public class TheAlteningClient {
             out.write(body.getBytes(StandardCharsets.UTF_8));
         }
 
-        int status = connection.getResponseCode();
-        if (status >= 300 && status < 400) {
-            connection.disconnect();
-            throw new IOException("TheAltening redirected the request. CatClient only uses HTTPS.");
-        }
+        try {
+            int status = connection.getResponseCode();
+            if (status >= 300 && status < 400) {
+                throw new IOException("TheAltening redirected the request. CatClient only uses HTTPS.");
+            }
 
-        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-        String responseBody = stream == null ? "" : new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-        connection.disconnect();
-        return new SimpleResponse(status, responseBody);
+            InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            String responseBody = "";
+            if (stream != null) {
+                try (InputStream in = stream) {
+                    responseBody = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                }
+            }
+            return new SimpleResponse(status, responseBody);
+        } finally {
+            connection.disconnect();
+        }
     }
 
     private static SSLContext insecureContext() {

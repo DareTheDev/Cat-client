@@ -23,6 +23,8 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public class AddAlteningAccountScreen extends AddAccountScreen {
     private WLabel status;
+    private String tokenValue = "";
+    private String apiKeyValue;
 
     public AddAlteningAccountScreen(GuiTheme theme, AccountsScreen parent) {
         super(theme, "Add The Altening Account", parent);
@@ -35,13 +37,17 @@ public class AddAlteningAccountScreen extends AddAccountScreen {
         status = t.add(theme.label("")).expandX().widget();
         t.row();
 
+        if (apiKeyValue == null) apiKeyValue = Accounts.get().getAlteningApiKey();
+
         t.add(theme.label("Token: "));
-        WTextBox token = t.add(theme.textBox("")).minWidth(400).expandX().widget();
+        WTextBox token = t.add(theme.textBox(tokenValue)).minWidth(400).expandX().widget();
         token.setFocused(true);
+        token.action = () -> tokenValue = token.get();
         t.row();
 
         t.add(theme.label("API key: "));
-        WTextBox apiKey = t.add(theme.textBox(Accounts.get().getAlteningApiKey())).minWidth(400).expandX().widget();
+        WTextBox apiKey = t.add(theme.textBox(apiKeyValue)).minWidth(400).expandX().widget();
+        apiKey.action = () -> apiKeyValue = apiKey.get();
         t.row();
 
         WButton saveKey = t.add(theme.button("Save API key")).expandX().widget();
@@ -73,6 +79,7 @@ public class AddAlteningAccountScreen extends AddAccountScreen {
                         return;
                     }
                     token.set(result.token());
+                    tokenValue = result.token();
                     setStatus(result.expires() == null ? "Generated a new alt token." : "Generated a new alt token. Expires " + result.expires() + ".", false);
                 });
             });
@@ -110,6 +117,8 @@ public class AddAlteningAccountScreen extends AddAccountScreen {
         t.add(theme.label("Generate & Join: "));
         WCheckbox generateJoinToggle = t.add(theme.checkbox(Config.get().alteningGenerateJoin.get())).widget();
         generateJoinToggle.action = () -> {
+            tokenValue = token.get();
+            apiKeyValue = apiKey.get();
             Config.get().alteningGenerateJoin.set(generateJoinToggle.checked);
             reload();
         };

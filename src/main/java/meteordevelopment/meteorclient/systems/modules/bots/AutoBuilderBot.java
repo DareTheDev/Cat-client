@@ -60,6 +60,9 @@ public class AutoBuilderBot extends Module {
     private int index;
     private int timer;
     private int attempts;
+    private int breakIndex = -1;
+    private int breakTicks;
+    private float lastDestroyProgress;
 
     public AutoBuilderBot() {
         super(Categories.Bots, "auto-builder", "Places blocks from a loaded .litematic, .schem, or .nbt schematic.");
@@ -123,6 +126,26 @@ public class AutoBuilderBot extends Module {
 
         if (!current.isAir() && !current.canBeReplaced()) {
             if (BlockUtils.canBreak(pos)) {
+                if (breakIndex != index) {
+                    breakIndex = index;
+                    breakTicks = 0;
+                    lastDestroyProgress = 0;
+                }
+                float progress = ((meteordevelopment.meteorclient.mixin.MultiPlayerGameModeAccessor) mc.gameMode).meteor$getBreakingProgress();
+                if (progress > lastDestroyProgress + 0.001f) {
+                    breakTicks = 0;
+                    lastDestroyProgress = progress;
+                } else {
+                    breakTicks++;
+                }
+                if (breakTicks > 60) {
+                    warning("Skipping %s because it is not breaking.", pos.toShortString());
+                    index++;
+                    attempts = 0;
+                    breakTicks = 0;
+                    breakIndex = -1;
+                    return;
+                }
                 BlockUtils.breakBlock(pos, rotate.get());
                 return;
             }

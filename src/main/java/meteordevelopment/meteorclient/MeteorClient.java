@@ -50,12 +50,17 @@ import org.spongepowered.asm.mixin.MixinEnvironment;
 import java.io.File;
 import java.io.IOException;
 import java.lang.invoke.MethodHandles;
+import java.nio.file.FileSystemLoopException;
+import java.nio.file.FileVisitOption;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.PosixFilePermission;
+import java.util.EnumSet;
+import java.util.Set;
 
 public class MeteorClient implements ClientModInitializer {
     public static final String MOD_ID = "catclient";
@@ -234,16 +239,34 @@ public class MeteorClient implements ClientModInitializer {
         try {
             Files.writeString(marker, "incomplete");
             if (Files.exists(staging)) deleteTree(staging);
-            Files.walkFileTree(legacy, new SimpleFileVisitor<>() {
+            Files.createDirectories(staging);
+            restrictToOwner(staging);
+            Files.walkFileTree(legacy, EnumSet.of(FileVisitOption.FOLLOW_LINKS), Integer.MAX_VALUE, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                    Files.createDirectories(staging.resolve(legacy.relativize(dir)));
+                    Path target = staging.resolve(legacy.relativize(dir));
+                    Files.createDirectories(target);
+                    restrictToOwner(target);
                     return FileVisitResult.CONTINUE;
                 }
 
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                    Files.copy(file, staging.resolve(legacy.relativize(file)), StandardCopyOption.COPY_ATTRIBUTES);
+                    Path target = staging.resolve(legacy.relativize(file));
+                    Files.copy(file, target, StandardCopyOption.COPY_ATTRIBUTES, StandardCopyOption.REPLACE_EXISTING);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException error) throws IOException {
+                    if (error instanceof FileSystemLoopException) return FileVisitResult.CONTINUE;
+                    throw error;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path dir, IOException error) throws IOException {
+                    if (error != null) throw error;
+                    copyPermissions(dir, staging.resolve(legacy.relativize(dir)));
                     return FileVisitResult.CONTINUE;
                 }
             });
@@ -257,6 +280,24 @@ public class MeteorClient implements ClientModInitializer {
             } catch (IOException cleanup) {
                 LOG.error("Failed to remove the incomplete profile migration.", cleanup);
             }
+        }
+    }
+
+    private static void restrictToOwner(Path path) {
+        try {
+            Files.setPosixFilePermissions(path, Set.of(
+                PosixFilePermission.OWNER_READ,
+                PosixFilePermission.OWNER_WRITE,
+                PosixFilePermission.OWNER_EXECUTE
+            ));
+        } catch (UnsupportedOperationException | IOException ignored) {
+        }
+    }
+
+    private static void copyPermissions(Path from, Path to) {
+        try {
+            Files.setPosixFilePermissions(to, Files.getPosixFilePermissions(from));
+        } catch (UnsupportedOperationException | IOException ignored) {
         }
     }
 
