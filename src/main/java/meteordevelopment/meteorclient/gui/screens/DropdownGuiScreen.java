@@ -139,8 +139,8 @@ public class DropdownGuiScreen extends TabScreen {
             double x = theme.scale(168);
             for (Category category : Modules.loopCategories()) {
                 if (Modules.get().getGroup(category).isEmpty()) continue;
-                columns.add(new Column(category, x, theme.scale(56)));
-                x += theme.scale(188);
+                columns.add(new Column(category, x, theme.scale(96)));
+                x += theme.scale(228);
             }
             loadLayout();
         }
@@ -174,10 +174,11 @@ public class DropdownGuiScreen extends TabScreen {
 
         @Override
         protected void onCalculateWidgetPositions() {
-            searchBox.x = width / 2.0 - theme.scale(140);
-            searchBox.y = theme.scale(16);
+            double top = Math.max(theme.scale(18), mc.getWindow().getGuiScale() * 28.0);
             searchBox.width = theme.scale(280);
             searchBox.height = theme.scale(26);
+            searchBox.x = width / 2.0 - searchBox.width / 2.0;
+            searchBox.y = top;
         }
 
         @Override
@@ -187,11 +188,11 @@ public class DropdownGuiScreen extends TabScreen {
             double my = click.y();
 
             double leftX = theme.scale(12);
-            double leftY = theme.scale(56);
+            double leftY = searchBox.y + searchBox.height + theme.scale(10);
             double rowH = CatGui.grid(theme, 26);
             for (int i = 0; i < columns.size(); i++) {
                 Column column = columns.get(i);
-                if (hit(mx, my, leftX, leftY + i * (rowH + 4), theme.scale(140), rowH)) {
+                if (hit(mx, my, leftX, leftY + theme.scale(40) + i * (rowH + 4), theme.scale(140), rowH)) {
                     column.visible = !column.visible;
                     return true;
                 }
@@ -261,7 +262,7 @@ public class DropdownGuiScreen extends TabScreen {
         public void onMouseMoved(double mouseX, double mouseY, double lastMouseX, double lastMouseY) {
             if (dragging != null) {
                 dragging.x = mouseX - dragOffX;
-                dragging.y = mouseY - dragOffY;
+                dragging.y = Math.max(searchBox.y + searchBox.height + theme.scale(10), mouseY - dragOffY);
             }
         }
 
@@ -273,8 +274,9 @@ public class DropdownGuiScreen extends TabScreen {
 
         @Override
         public boolean onMouseScrolled(double amount) {
-            double mx = mc.mouseHandler.getScaledXPos(mc.getWindow());
-            double my = mc.mouseHandler.getScaledYPos(mc.getWindow());
+            int scale = mc.getWindow().getGuiScale();
+            double mx = mc.mouseHandler.getScaledXPos(mc.getWindow()) * scale;
+            double my = mc.mouseHandler.getScaledYPos(mc.getWindow()) * scale;
             for (Column column : columns) {
                 if (column.visible && hit(mx, my, column.x, column.y, column.w, column.h)) {
                     column.scroll = Math.max(0, column.scroll - amount * theme.scale(18));
@@ -307,7 +309,7 @@ public class DropdownGuiScreen extends TabScreen {
             CatGui.warmBar(renderer, 0, 0, width, theme.scale(3), theme);
 
             double leftX = theme.scale(12);
-            double leftY = theme.scale(56);
+            double leftY = searchBox.y + searchBox.height + theme.scale(10);
             double leftH = theme.scale(48) + columns.size() * (CatGui.grid(theme, 26) + 4);
             renderer.roundedQuad(leftX, leftY, theme.scale(140), leftH, theme.scale(14), CatGui.panel(theme, 0));
             CatGui.logo(renderer, leftX + theme.scale(10), leftY + theme.scale(8), theme.scale(22), CatGui.accent(theme));
@@ -321,14 +323,16 @@ public class DropdownGuiScreen extends TabScreen {
                 renderer.text(column.category.name, leftX + theme.scale(16), y + theme.scale(6), column.visible ? new Color(28, 18, 12) : theme.textColor(), false);
             }
 
-            renderer.text("Ctrl+K", width / 2.0 + theme.scale(148), theme.scale(22), theme.textSecondaryColor(), false);
+            renderer.text("Ctrl+K", searchBox.x + searchBox.width - theme.textWidth("Ctrl+K") - theme.scale(8), searchBox.y + theme.scale(6), theme.textSecondaryColor(), false);
 
             tooltip = null;
             previewBot = previewBot;
+            double minColumnY = searchBox.y + searchBox.height + theme.scale(10);
             for (Column column : columns) {
                 if (!column.visible) continue;
+                if (column.y < minColumnY) column.y = minColumnY;
                 column.collapseAnim = Math.clamp(column.collapseAnim + delta * 8 * speed * (column.collapsed ? -1 : 1), 0, 1);
-                column.w = theme.scale(176);
+                column.w = theme.scale(216);
                 column.h = theme.scale(36) + column.collapseAnim * theme.scale(420);
                 renderer.roundedQuad(column.x + 4, column.y + 6, column.w, column.h, theme.scale(14), new Color(0, 0, 0, 60));
                 renderer.roundedQuad(column.x, column.y, column.w, column.h, theme.scale(14), CatGui.panel(theme, 4));
@@ -365,7 +369,7 @@ public class DropdownGuiScreen extends TabScreen {
                     } else if (hover) {
                         renderer.roundedQuad(column.x + 6, y, column.w - 12, rowH, theme.scale(6), CatGui.panel(theme, 18));
                     }
-                    drawModuleTitle(renderer, module, column.x + theme.scale(12), y + theme.scale(6));
+                    drawModuleTitle(renderer, module, column.x + theme.scale(12), y + theme.scale(6), column.w - theme.scale(68));
                     if (columns.get(navColumn) == column && modules(column).indexOf(module) == navIndex) {
                         renderer.roundedQuad(column.x + 6, y, column.w - 12, rowH, theme.scale(6), new Color(255, 255, 255, 22));
                     }
@@ -407,24 +411,32 @@ public class DropdownGuiScreen extends TabScreen {
             } else tooltipLife = 0;
         }
 
-        private void drawModuleTitle(GuiRenderer renderer, Module module, double x, double y) {
+        private void drawModuleTitle(GuiRenderer renderer, Module module, double x, double y, double maxWidth) {
+            String title = clip(module.title, maxWidth);
             Color base = module.isActive() ? CatGui.accent(theme) : theme.textColor();
             if (filter.isEmpty()) {
-                renderer.text(module.title, x, y, base, false);
+                renderer.text(title, x, y, base, false);
                 return;
             }
-            int at = module.title.toLowerCase().indexOf(filter);
+            int at = title.toLowerCase().indexOf(filter);
             if (at < 0) {
-                renderer.text(module.title, x, y, base, false);
+                renderer.text(title, x, y, base, false);
                 return;
             }
-            String before = module.title.substring(0, at);
-            String match = module.title.substring(at, Math.min(module.title.length(), at + filter.length()));
-            String after = module.title.substring(at + match.length());
+            String before = title.substring(0, at);
+            String match = title.substring(at, Math.min(title.length(), at + filter.length()));
+            String after = title.substring(at + match.length());
             renderer.text(before, x, y, base, false);
             double mid = x + theme.textWidth(before);
             renderer.text(match, mid, y, CatGui.accent(theme), true);
             renderer.text(after, mid + theme.textWidth(match), y, base, false);
+        }
+
+        private String clip(String text, double maxWidth) {
+            if (theme.textWidth(text) <= maxWidth) return text;
+            String clipped = text;
+            while (clipped.length() > 1 && theme.textWidth(clipped + "...") > maxWidth) clipped = clipped.substring(0, clipped.length() - 1);
+            return clipped + "...";
         }
 
         private boolean hit(double mx, double my, double x, double y, double w, double h) {

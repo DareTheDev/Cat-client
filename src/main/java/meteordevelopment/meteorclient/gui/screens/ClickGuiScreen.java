@@ -466,10 +466,12 @@ public class ClickGuiScreen extends TabScreen {
         }
 
         private void layoutPanel() {
+            double topInset = Math.max(theme.scale(28), mc.getWindow().getGuiScale() * 42.0);
             panelW = Math.min(theme.scale(1080), width - theme.scale(48));
-            panelH = Math.min(theme.scale(640), height - theme.scale(40));
+            panelH = Math.min(theme.scale(640), height - topInset - theme.scale(16));
             panelX = width / 2.0 - panelW / 2.0;
-            panelY = height / 2.0 - panelH / 2.0;
+            panelY = Math.max(topInset, height / 2.0 - panelH / 2.0);
+            if (panelY + panelH > height - theme.scale(12)) panelY = Math.max(topInset, height - theme.scale(12) - panelH);
             sidebarW = theme.scale(220);
         }
 
@@ -483,7 +485,7 @@ public class ClickGuiScreen extends TabScreen {
 
         private double categoryListTop() { return panelY + CatGui.grid(theme, 92); }
         private double userCardTop() { return panelY + panelH - CatGui.grid(theme, 56); }
-        private double categoryListBottom() { return userCardTop() - CatGui.grid(theme, 8); }
+        private double categoryListBottom() { return generalTop() - CatGui.grid(theme, 22); }
 
         private List<Tab> extraTabs() {
             List<Tab> extras = new ArrayList<>();
@@ -501,10 +503,11 @@ public class ClickGuiScreen extends TabScreen {
             double pad = CatGui.grid(theme, 16);
             boolean searching = page == Page.Modules || page == Page.Pinned;
             searchBox.visible = searching;
-            searchBox.x = panelX + panelW - CatGui.grid(theme, 248);
-            searchBox.y = panelY + CatGui.grid(theme, 16);
-            searchBox.width = CatGui.grid(theme, 168);
+            double hintW = theme.textWidth("Ctrl+K");
+            searchBox.width = CatGui.grid(theme, 176);
             searchBox.height = CatGui.grid(theme, 24);
+            searchBox.x = panelX + panelW - CatGui.grid(theme, 52) - hintW - CatGui.grid(theme, 10) - searchBox.width;
+            searchBox.y = panelY + CatGui.grid(theme, 18);
 
             moduleView.x = panelX + sidebarW + pad;
             moduleView.y = panelY + headerH() + pillH();
@@ -608,13 +611,15 @@ public class ClickGuiScreen extends TabScreen {
         }
 
         private double generalTop() {
-            return categoryListBottom() - CatGui.grid(theme, 28) * 6 - CatGui.grid(theme, 28);
+            double row = CatGui.grid(theme, 28) + CatGui.grid(theme, 4);
+            return userCardTop() - CatGui.grid(theme, 8) - row * 6;
         }
 
         @Override
         public boolean onMouseScrolled(double amount) {
-            double mx = mc.mouseHandler.getScaledXPos(mc.getWindow());
-            double my = mc.mouseHandler.getScaledYPos(mc.getWindow());
+            int scale = mc.getWindow().getGuiScale();
+            double mx = mc.mouseHandler.getScaledXPos(mc.getWindow()) * scale;
+            double my = mc.mouseHandler.getScaledYPos(mc.getWindow()) * scale;
             if (mx >= panelX && mx <= panelX + sidebarW && my >= categoryListTop() && my <= categoryListBottom()) {
                 double content = (categories.size() + 1 + extraTabs().size()) * (CatGui.grid(theme, 28) + CatGui.grid(theme, 4));
                 double max = Math.max(0, content - (categoryListBottom() - categoryListTop()));
@@ -661,18 +666,18 @@ public class ClickGuiScreen extends TabScreen {
             renderer.text(clock, panelX + panelW / 2.0 - theme.textWidth(clock) / 2.0, panelY + CatGui.grid(theme, 20), muted(), false);
             renderer.roundedQuad(panelX + panelW - CatGui.grid(theme, 72), panelY + CatGui.grid(theme, 16), CatGui.grid(theme, 24), CatGui.grid(theme, 24), CatGui.grid(theme, 8), page == Page.Pinned ? accent() : CatGui.panel(theme, 18));
             CatGui.paw(renderer, panelX + panelW - CatGui.grid(theme, 68), panelY + CatGui.grid(theme, 20), CatGui.grid(theme, 16), page == Page.Pinned ? new Color(28, 18, 12) : accent());
-            renderer.text("Ctrl+K", panelX + panelW - CatGui.grid(theme, 72) - theme.textWidth("Ctrl+K"), panelY + CatGui.grid(theme, 22), muted(), false);
+            renderer.text("Ctrl+K", searchBox.x + searchBox.width + CatGui.grid(theme, 8), panelY + CatGui.grid(theme, 22), muted(), false);
 
             renderer.text("MODULES", panelX + CatGui.grid(theme, 16), panelY + CatGui.grid(theme, 72), muted(), false);
 
             double itemH = CatGui.grid(theme, 28);
             double y = categoryListTop() - categoryScroll;
             double listBottom = categoryListBottom();
-            drawSidebarItem(renderer, mouseX, mouseY, y, listBottom, "Pinned", page == Page.Pinned && filter.isEmpty(), Items.GOLD_NUGGET.getDefaultInstance(), enabledCount(null, true));
+            drawSidebarItem(renderer, mouseX, mouseY, y, listBottom, "Pinned", page == Page.Pinned && filter.isEmpty(), null, enabledCount(null, true));
             y += itemH + CatGui.grid(theme, 4);
             for (Category category : categories) {
                 boolean active = page == Page.Modules && category == selected && filter.isEmpty();
-                drawSidebarItem(renderer, mouseX, mouseY, y, listBottom, category.name, active, category.icon.get(), enabledCount(category, false));
+                drawSidebarItem(renderer, mouseX, mouseY, y, listBottom, category.name, active, null, enabledCount(category, false));
                 y += itemH + CatGui.grid(theme, 4);
             }
             for (Tab tab : extraTabs()) {
@@ -684,12 +689,8 @@ public class ClickGuiScreen extends TabScreen {
             double generalY = generalTop();
             String[] labels = {"Friends", "Waypoints", "Profiles", "Theme", "Config", "HUD Editor"};
             Page[] pages = {Page.Friends, Page.Waypoints, Page.Profiles, Page.Theme, Page.Config, null};
-            ItemStack[] icons = {
-                Items.PLAYER_HEAD.getDefaultInstance(), Items.COMPASS.getDefaultInstance(), Items.CHEST.getDefaultInstance(),
-                Items.ORANGE_TULIP.getDefaultInstance(), Items.WRITABLE_BOOK.getDefaultInstance(), Items.ITEM_FRAME.getDefaultInstance()
-            };
             for (int i = 0; i < labels.length; i++) {
-                drawSidebarItem(renderer, mouseX, mouseY, generalY + i * (itemH + CatGui.grid(theme, 4)), panelY + panelH, labels[i], pages[i] != null && page == pages[i], icons[i], -1);
+                drawSidebarItem(renderer, mouseX, mouseY, generalY + i * (itemH + CatGui.grid(theme, 4)), panelY + panelH, labels[i], pages[i] != null && page == pages[i], null, -1);
             }
 
             if (page == Page.Modules && filter.isEmpty() && selected != null) {
