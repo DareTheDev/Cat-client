@@ -23,7 +23,8 @@ public class WMeteorWindow extends WWindow implements MeteorWidget {
     @Override
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         if (expanded || animProgress > 0) {
-            renderer.quad(x, y + header.height, width, height - header.height, theme().backgroundColor.get());
+            renderer.roundedQuad(x + theme().scale(3), y + header.height + theme().scale(3), width, height - header.height, theme().scale(10), new meteordevelopment.meteorclient.utils.render.color.Color(0, 0, 0, 70));
+            renderer.roundedQuad(x, y + header.height, width, height - header.height, theme().scale(10), theme().backgroundColor.get());
         }
     }
 
@@ -34,7 +35,7 @@ public class WMeteorWindow extends WWindow implements MeteorWidget {
 
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-            renderer.quad(this, theme().accentColor.get());
+            renderer.roundedQuad(this, theme().scale(8), theme().accentColor.get());
         }
     }
 }

@@ -130,6 +130,16 @@ public class Renderer2D {
         quad(x, y, width, height, color, color, color, color);
     }
 
+    public void quad(double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4, Color color) {
+        triangles.ensureQuadCapacity();
+        triangles.quad(
+            triangles.vec2(x1, y1).color(color).next(),
+            triangles.vec2(x2, y2).color(color).next(),
+            triangles.vec2(x3, y3).color(color).next(),
+            triangles.vec2(x4, y4).color(color).next()
+        );
+    }
+
     // Textured quads
 
     public void texQuad(double x, double y, double width, double height, Color color) {

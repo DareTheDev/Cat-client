@@ -1,0 +1,20 @@
+Baritone
+========
+
+CatClient bundles Baritone for pathfinding.
+
+- Project: https://github.com/cabaletta/baritone
+- Minecraft 26.4 Fabric build used here: baritone-unoptimized-fabric-1.21.0
+  from https://github.com/MMZaini/baritone/releases/tag/v1.21.0
+  SHA-1: 81f49b9b806d54cfe51afb6471738efd68225175
+- License: GNU Lesser General Public License v3.0
+- License text: licenses/BARITONE-LGPL-3.0.txt
+
+This Fabric build is used because CatClient targets Minecraft 26.4.1.
+Official Baritone releases and the MeteorDevelopment Baritone Maven artifact
+currently target Minecraft 26.3. The unoptimized Fabric jar is used so
+Meteor's Baritone integration can compile against named Baritone classes.
+
+Baritone is not modified by CatClient. The nested Baritone jar remains under
+LGPL-3.0. Corresponding source is available from the Baritone repositories
+listed above.

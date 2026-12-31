@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>baritone</groupId>
+  <artifactId>baritone-fabric</artifactId>
+  <version>26.4</version>
+  <name>Baritone Fabric</name>
+  <description>Baritone 26.4 Fabric build bundled by CatClient</description>
+  <licenses>
+    <license>
+      <name>LGPL-3.0</name>
+      <url>https://www.gnu.org/licenses/lgpl-3.0.html</url>
+    </license>
+  </licenses>
+</project>

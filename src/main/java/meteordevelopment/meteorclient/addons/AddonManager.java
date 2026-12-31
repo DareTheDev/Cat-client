@@ -31,12 +31,12 @@ public class AddonManager {
 
                 @Override
                 public String getWebsite() {
-                    return "https://meteorclient.com";
+                    return "https://github.com/DareTheDev/Cat-client";
                 }
 
                 @Override
                 public GithubRepo getRepo() {
-                    return new GithubRepo("MeteorDevelopment", "meteor-client");
+                    return new GithubRepo("DareTheDev", "Cat-client");
                 }
 
                 @Override
@@ -77,7 +77,9 @@ public class AddonManager {
             if (metadata.getAuthors().isEmpty()) throw new RuntimeException("Addon \"%s\" requires at least 1 author to be defined in it's fabric.mod.json. See https://fabricmc.net/wiki/documentation:fabric_mod_json_spec".formatted(addon.name));
             addon.authors = new String[metadata.getAuthors().size()];
 
-            if (metadata.containsCustomValue(MeteorClient.MOD_ID + ":color")) {
+            if (metadata.containsCustomValue("meteor-client:color")) {
+                addon.color.parse(metadata.getCustomValue("meteor-client:color").getAsString());
+            } else if (metadata.containsCustomValue(MeteorClient.MOD_ID + ":color")) {
                 addon.color.parse(metadata.getCustomValue(MeteorClient.MOD_ID + ":color").getAsString());
             }
 

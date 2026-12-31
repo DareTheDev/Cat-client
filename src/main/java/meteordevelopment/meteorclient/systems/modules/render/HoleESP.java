@@ -161,15 +161,31 @@ public class HoleESP extends Module {
     private final List<Hole> holes = new ArrayList<>();
 
     private final byte NULL = 0;
+    private final BlockPos.MutableBlockPos offsetPos = new BlockPos.MutableBlockPos();
+    private final BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
+    private final BlockPos.MutableBlockPos heightPos = new BlockPos.MutableBlockPos();
+    private LevelChunk cachedChunk;
+    private int cachedChunkX = Integer.MIN_VALUE;
+    private int cachedChunkZ = Integer.MIN_VALUE;
 
     public HoleESP() {
         super(Categories.Render, "hole-esp", "Displays holes that you will take less damage in.");
+    }
+
+    @Override
+    public void onDeactivate() {
+        cachedChunk = null;
+        cachedChunkX = Integer.MIN_VALUE;
+        cachedChunkZ = Integer.MIN_VALUE;
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
         holePool.freeAll(holes);
         holes.clear();
+        cachedChunk = null;
+        cachedChunkX = Integer.MIN_VALUE;
+        cachedChunkZ = Integer.MIN_VALUE;
 
         // Probe for holes
         BlockIterator.register(horizontalRadius.get(), verticalRadius.get(), (blockPos, _) -> {
@@ -180,8 +196,8 @@ public class HoleESP extends Module {
 
             for (Direction direction : Direction.values()) {
                 if (direction == Direction.UP) continue;
-                BlockPos offsetPos = blockPos.relative(direction);
-                Block block = mc.level.getBlockState(offsetPos).getBlock();
+                offsetPos.set(blockPos.getX() + direction.getStepX(), blockPos.getY() + direction.getStepY(), blockPos.getZ() + direction.getStepZ());
+                Block block = blockAt(offsetPos);
                 boolean breakable = block.defaultDestroyTime() >= 0;
 
                 if (((BlockBehaviourAccessor) block).meteor$isHasCollision() && !breakable) bedrock++;
@@ -191,7 +207,8 @@ public class HoleESP extends Module {
                     for (Direction dir : Direction.values()) {
                         if (dir == direction.getOpposite() || dir == Direction.UP) continue;
 
-                        block = mc.level.getBlockState(offsetPos.relative(dir)).getBlock();
+                        neighborPos.set(offsetPos.getX() + dir.getStepX(), offsetPos.getY() + dir.getStepY(), offsetPos.getZ() + dir.getStepZ());
+                        block = blockAt(neighborPos);
                         breakable = block.defaultDestroyTime() >= 0;
 
                         if (((BlockBehaviourAccessor) block).meteor$isHasCollision() && !breakable) bedrock++;
@@ -214,18 +231,29 @@ public class HoleESP extends Module {
     private boolean validHole(BlockPos pos) {
         if (ignoreOwn.get() && mc.player.blockPosition().equals(pos)) return false;
 
-        LevelChunk chunk = mc.level.getChunk(SectionPos.posToSectionCoord(pos.getX()), SectionPos.posToSectionCoord(pos.getZ()));
-        Block block = chunk.getBlockState(pos).getBlock();
+        Block block = blockAt(pos);
         if (!webs.get() && block == Blocks.COBWEB) return false;
 
         if (((BlockBehaviourAccessor) block).meteor$isHasCollision()) return false;
 
-        for (int i = 0; i < holeHeight.get(); i++) {
-            if (((BlockBehaviourAccessor) chunk.getBlockState(pos.above(i)).getBlock()).meteor$isHasCollision())
+        for (int i = 1; i < holeHeight.get(); i++) {
+            heightPos.set(pos.getX(), pos.getY() + i, pos.getZ());
+            if (((BlockBehaviourAccessor) blockAt(heightPos)).meteor$isHasCollision())
                 return false;
         }
 
         return true;
+    }
+
+    private Block blockAt(BlockPos pos) {
+        int cx = SectionPos.posToSectionCoord(pos.getX());
+        int cz = SectionPos.posToSectionCoord(pos.getZ());
+        if (cachedChunk == null || cx != cachedChunkX || cz != cachedChunkZ) {
+            cachedChunk = mc.level.getChunk(cx, cz);
+            cachedChunkX = cx;
+            cachedChunkZ = cz;
+        }
+        return cachedChunk.getBlockState(pos).getBlock();
     }
 
     @EventHandler

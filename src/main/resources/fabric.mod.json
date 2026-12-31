@@ -1,22 +1,26 @@
 {
   "schemaVersion": 1,
-  "name": "Meteor Client",
-  "id": "meteor-client",
+  "name": "CatClient",
+  "id": "catclient",
+  "provides": [
+    "meteor-client"
+  ],
   "version": "${version}",
-  "description": "Based utility mod.",
+  "description": "CatClient is a Fabric utility client based on Meteor Client. Bundles Baritone (LGPL-3.0) for pathing.",
   "authors": [
     "MineGame159",
     "squidoodly",
-    "seasnail"
+    "seasnail",
+    "CatClient (based on Meteor Client)",
+    "Baritone (LGPL-3.0, bundled)"
   ],
   "contact": {
-    "homepage": "https://meteorclient.com",
-    "issues": "https://github.com/MeteorDevelopment/meteor-client/issues",
-    "sources": "https://github.com/MeteorDevelopment/meteor-client",
-    "discord": "https://meteorclient.com/discord"
+    "homepage": "https://github.com/DareTheDev/Cat-client",
+    "issues": "https://github.com/DareTheDev/Cat-client/issues",
+    "sources": "https://github.com/DareTheDev/Cat-client"
   },
   "license": "GPL-3.0",
-  "icon": "assets/meteor-client/icon.png",
+  "icon": "assets/catclient/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -36,14 +40,9 @@
   ],
   "accessWidener": "meteor-client.classtweaker",
   "custom": {
-    "meteor-client:build_number": "${build_number}",
-    "meteor-client:color": "145,61,226",
-    "meteor-client:commit": "${commit}",
-    "modmenu": {
-      "links": {
-        "modmenu.discord": "https://meteorclient.com/discord"
-      }
-    },
+    "catclient:build_number": "${build_number}",
+    "catclient:color": "232,160,74",
+    "catclient:commit": "${commit}",
     "badoptimizations:cache_hooks": {
       "lightmap": "meteordevelopment.meteorclient.modintegration.BadOptimizationsHook"
     }

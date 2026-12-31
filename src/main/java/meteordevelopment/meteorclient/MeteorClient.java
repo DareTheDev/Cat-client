@@ -14,6 +14,7 @@ import meteordevelopment.meteorclient.gui.GuiThemes;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
 import meteordevelopment.meteorclient.gui.tabs.Tabs;
 import meteordevelopment.meteorclient.systems.Systems;
+import meteordevelopment.meteorclient.systems.accounts.TheAlteningClient;
 import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.hud.screens.AddHudElementScreen;
 import meteordevelopment.meteorclient.systems.hud.screens.HudEditorScreen;
@@ -30,6 +31,7 @@ import meteordevelopment.meteorclient.utils.misc.Version;
 import meteordevelopment.meteorclient.utils.misc.input.KeyAction;
 import meteordevelopment.meteorclient.utils.misc.input.KeyBinds;
 import meteordevelopment.meteorclient.utils.network.OnlinePlayers;
+import meteordevelopment.meteorclient.utils.render.MeteorToast;
 import meteordevelopment.orbit.EventBus;
 import meteordevelopment.orbit.EventHandler;
 import meteordevelopment.orbit.IEventBus;
@@ -40,15 +42,28 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.invoke.MethodHandles;
+import java.nio.file.FileSystemLoopException;
+import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.PosixFilePermission;
+import java.util.EnumSet;
+import java.util.Set;
 
 public class MeteorClient implements ClientModInitializer {
-    public static final String MOD_ID = "meteor-client";
+    public static final String MOD_ID = "catclient";
     public static final ModMetadata MOD_META;
     public static final String NAME;
     public static final Version VERSION;
@@ -94,8 +109,15 @@ public class MeteorClient implements ClientModInitializer {
 
         LOG.info("Initializing {}", NAME);
 
-        // Pre-load
+        // Pre-load. Reuse a previous Meteor profile so saved privacy, friends, and GUI state survive the rename.
+        migrateLegacyProfile();
         if (!FOLDER.exists()) {
+            Path legacy = FabricLoader.getInstance().getGameDir().resolve("meteor-client");
+            Path marker = FabricLoader.getInstance().getGameDir().resolve("catclient.migration-incomplete");
+            if (Files.isDirectory(legacy) && Files.exists(marker)) {
+                LOG.error("CatClient profile migration did not finish. Startup stopped so the previous profile is not replaced.");
+                throw new IllegalStateException("CatClient profile migration did not finish. Startup stopped so the previous profile is not replaced.");
+            }
             FOLDER.getParentFile().mkdirs();
             FOLDER.mkdir();
             Systems.addPreLoadTask(() -> Modules.get().get(DiscordPresence.class).enable());
@@ -136,6 +158,13 @@ public class MeteorClient implements ClientModInitializer {
 
         // Load configs
         Systems.load();
+        TheAlteningClient.setAllowInsecureLogin(Config.get().allowInsecureAlteningLogin.get());
+        TheAlteningClient.setInsecureUsedListener(() -> mc.execute(() -> mc.gui.toastManager().addToast(
+            new MeteorToast.Builder("Insecure TheAltening login")
+                .icon(Items.BARRIER)
+                .text("The alt token can be read by anyone on the network.")
+                .build()
+        )));
 
         // Post init
         ReflectInit.init(PostInit.class);
@@ -190,5 +219,103 @@ public class MeteorClient implements ClientModInitializer {
 
     public static Identifier identifier(String path) {
         return Identifier.fromNamespaceAndPath(MeteorClient.MOD_ID, path);
+    }
+
+    private static void migrateLegacyProfile() {
+        Path marker = FabricLoader.getInstance().getGameDir().resolve("catclient.migration-incomplete");
+        if (FOLDER.exists()) {
+            try {
+                Files.deleteIfExists(marker);
+            } catch (IOException e) {
+                LOG.error("Failed to clear the profile migration marker.", e);
+            }
+            return;
+        }
+
+        Path legacy = FabricLoader.getInstance().getGameDir().resolve("meteor-client");
+        if (!Files.isDirectory(legacy)) return;
+
+        Path staging = FabricLoader.getInstance().getGameDir().resolve("catclient.migrating");
+        try {
+            Files.writeString(marker, "incomplete");
+            if (Files.exists(staging)) deleteTree(staging);
+            Files.createDirectories(staging);
+            restrictToOwner(staging);
+            Files.walkFileTree(legacy, EnumSet.of(FileVisitOption.FOLLOW_LINKS), Integer.MAX_VALUE, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
+                    Path target = staging.resolve(legacy.relativize(dir));
+                    Files.createDirectories(target);
+                    restrictToOwner(target);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    Path target = staging.resolve(legacy.relativize(file));
+                    Files.copy(file, target, StandardCopyOption.COPY_ATTRIBUTES, StandardCopyOption.REPLACE_EXISTING);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException error) throws IOException {
+                    if (error instanceof FileSystemLoopException) return FileVisitResult.CONTINUE;
+                    throw error;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path dir, IOException error) throws IOException {
+                    if (error != null) throw error;
+                    copyPermissions(dir, staging.resolve(legacy.relativize(dir)));
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+            Files.move(staging, FOLDER.toPath());
+            Files.deleteIfExists(marker);
+            LOG.info("Migrated Meteor Client profile data into {}.", FOLDER.getName());
+        } catch (IOException e) {
+            LOG.error("Failed to migrate the previous Meteor Client profile.", e);
+            try {
+                if (Files.exists(staging)) deleteTree(staging);
+            } catch (IOException cleanup) {
+                LOG.error("Failed to remove the incomplete profile migration.", cleanup);
+            }
+        }
+    }
+
+    private static void restrictToOwner(Path path) {
+        try {
+            Files.setPosixFilePermissions(path, Set.of(
+                PosixFilePermission.OWNER_READ,
+                PosixFilePermission.OWNER_WRITE,
+                PosixFilePermission.OWNER_EXECUTE
+            ));
+        } catch (UnsupportedOperationException | IOException ignored) {
+        }
+    }
+
+    private static void copyPermissions(Path from, Path to) {
+        try {
+            Files.setPosixFilePermissions(to, Files.getPosixFilePermissions(from));
+        } catch (UnsupportedOperationException | IOException ignored) {
+        }
+    }
+
+    private static void deleteTree(Path root) throws IOException {
+        if (!Files.exists(root)) return;
+        Files.walkFileTree(root, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                Files.deleteIfExists(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path dir, IOException error) throws IOException {
+                if (error != null) throw error;
+                Files.deleteIfExists(dir);
+                return FileVisitResult.CONTINUE;
+            }
+        });
     }
 }

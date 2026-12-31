@@ -25,6 +25,7 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.System;
 import meteordevelopment.meteorclient.systems.Systems;
 import meteordevelopment.meteorclient.systems.config.Config;
+import meteordevelopment.meteorclient.systems.modules.bots.*;
 import meteordevelopment.meteorclient.systems.modules.combat.*;
 import meteordevelopment.meteorclient.systems.modules.misc.*;
 import meteordevelopment.meteorclient.systems.modules.misc.swarm.Swarm;
@@ -82,6 +83,7 @@ public class Modules extends System<Modules> {
         initRender();
         initWorld();
         initMisc();
+        initBots();
     }
 
     @Override
@@ -433,9 +435,19 @@ public class Modules extends System<Modules> {
         add(new Burrow());
         add(new Criticals());
         add(new CrystalAura());
+        add(new AutoCrystal());
+        add(new SafeAnchor());
+        add(new AimAssist());
+        add(new TriggerBot());
         add(new Hitboxes());
         add(new HoleFiller());
         add(new KillAura());
+        add(new HitSelect());
+        add(new ShieldBreaker());
+        add(new AutoDoubleHand());
+        add(new PearlWindMacro());
+        add(new FastCrystal());
+        add(new AnchorMacro());
         add(new Offhand());
         add(new Quiver());
         add(new SelfAnvil());
@@ -484,6 +496,7 @@ public class Modules extends System<Modules> {
         add(new AntiVoid());
         add(new AutoJump());
         add(new AutoWalk());
+        add(new AutoSpear());
         add(new AutoWasp());
         add(new Blink());
         add(new ClickTP());
@@ -526,6 +539,9 @@ public class Modules extends System<Modules> {
         add(new CityESP());
         add(new EntityOwner());
         add(new ESP());
+        add(new PlayerESP());
+        add(new PearlPrediction());
+        add(new CustomSky());
         add(new Freecam());
         add(new FreeLook());
         add(new Fullbright());
@@ -600,5 +616,24 @@ public class Modules extends System<Modules> {
         add(new SoundBlocker());
         add(new Spam());
         add(new Swarm());
+    }
+
+    private void initBots() {
+        add(new CrystalPvpBot());
+        add(new SwordPvpBot());
+        add(new MacePvpBot());
+        add(new UhcPvpBot());
+        add(new SmpPvpBot());
+        add(new AutoBuilderBot());
+        add(new AreaMinerBot());
+        add(new AutoOreMinerBot());
+        add(new TreeFarmerBot());
+        add(new ElytraPilotBot());
+        add(new ElytraFinderBot());
+        add(new VillagerTraderBot());
+        add(new BaseAlertBot());
+        add(new ChunkFinder());
+        add(new AnchorHunterBot());
+        add(new AutoTpaBot());
     }
 }

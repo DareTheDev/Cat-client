@@ -51,8 +51,8 @@ public class WMeteorModule extends WPressable implements MeteorWidget {
 
         if (titleWidth == 0) titleWidth = theme.textWidth(title);
 
-        width = pad + titleWidth + pad;
-        height = pad + theme.textHeight() + pad;
+        width = Math.max(theme.scale(168), pad + titleWidth + pad + theme.scale(30));
+        height = pad + theme.textHeight() + pad + theme.scale(2);
     }
 
     @Override
@@ -72,22 +72,30 @@ public class WMeteorModule extends WPressable implements MeteorWidget {
         animationProgress2 += delta * 6 * (module.isActive() ? 1 : -1);
         animationProgress2 = Math.clamp(animationProgress2, 0, 1);
 
+        renderer.roundedQuad(x + theme.scale(2), y + theme.scale(1), width - theme.scale(4), height - theme.scale(2), theme.scale(6), theme.backgroundColor.get(pressed, mouseOver));
         if (animationProgress1 > 0) {
-            renderer.quad(x, y, width * animationProgress1, height, theme.moduleBackground.get());
+            renderer.roundedQuad(x + theme.scale(2), y + theme.scale(1), (width - theme.scale(4)) * animationProgress1, height - theme.scale(2), theme.scale(6), theme.moduleBackground.get());
         }
         if (animationProgress2 > 0) {
-            renderer.quad(x, y + height * (1 - animationProgress2), theme.scale(2), height * animationProgress2, theme.accentColor.get());
+            renderer.roundedQuad(x + theme.scale(2), y + height * (1 - animationProgress2), theme.scale(3), height * animationProgress2, theme.scale(2), theme.accentColor.get());
         }
 
-        double x = this.x + pad;
-        double w = width - pad * 2;
+        double toggleW = theme.scale(22);
+        double toggleH = theme.scale(12);
+        double toggleX = x + width - pad - toggleW;
+        double toggleY = y + height / 2 - toggleH / 2;
+        renderer.roundedQuad(toggleX, toggleY, toggleW, toggleH, toggleH / 2, module.isActive() ? theme.accentColor.get() : theme.backgroundColor.get(false, true));
+        double knob = toggleH - theme.scale(2);
+        double knobX = module.isActive() ? toggleX + toggleW - knob - theme.scale(1) : toggleX + theme.scale(1);
+        renderer.roundedQuad(knobX, toggleY + theme.scale(1), knob, knob, knob / 2, theme.textColor.get());
 
+        double textArea = width - pad - toggleW - pad * 2;
+        double textX = this.x + pad;
         if (theme.moduleAlignment.get() == AlignmentX.Center) {
-            x += w / 2 - titleWidth / 2;
+            textX = this.x + pad + Math.max(0, (textArea - titleWidth) / 2.0);
         } else if (theme.moduleAlignment.get() == AlignmentX.Right) {
-            x += w - titleWidth;
+            textX = this.x + pad + Math.max(0, textArea - titleWidth);
         }
-
-        renderer.text(title, x, y + pad, theme.textColor.get(), false);
+        renderer.text(title, textX, y + pad, module.isActive() ? theme.accentColor.get() : theme.textColor.get(), false);
     }
 }

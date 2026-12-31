@@ -305,6 +305,8 @@ public class Nametags extends Module {
     private final double[] itemWidths = new double[6];
 
     private final List<Entity> entityList = new ArrayList<>();
+    private Vec3 sortCamera = Vec3.ZERO;
+    private final Comparator<Entity> NAMETAG_ORDER = Comparator.comparingDouble(entity -> entity.distanceToSqr(sortCamera));
 
     public Nametags() {
         super(Categories.Render, "nametags", "Displays customizable nametags above players, items and other entities.");
@@ -347,7 +349,8 @@ public class Nametags extends Module {
             }
         }
 
-        entityList.sort(Comparator.comparing(e -> e.distanceToSqr(cameraPos)));
+        sortCamera = cameraPos;
+        entityList.sort(NAMETAG_ORDER);
     }
 
     @EventHandler

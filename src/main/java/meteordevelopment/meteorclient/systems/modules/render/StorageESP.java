@@ -7,6 +7,7 @@ package meteordevelopment.meteorclient.systems.modules.render;
 
 import meteordevelopment.meteorclient.events.entity.player.InteractBlockEvent;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
+import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.gui.widgets.containers.WVerticalList;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -44,6 +46,7 @@ public class StorageESP extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgOpened = settings.createGroup("Opened Rendering");
     private final Set<BlockPos> interactedBlocks = new HashSet<>();
+    private final List<BlockEntity> cachedStorage = new ArrayList<>();
 
     private final Setting<Mode> mode = sgGeneral.add(new EnumSetting.Builder<Mode>()
         .name("mode")
@@ -242,11 +245,25 @@ public class StorageESP extends Module {
         }
     }
 
+    @Override
+    public void onDeactivate() {
+        cachedStorage.clear();
+    }
+
+    @EventHandler
+    private void onTick(TickEvent.Post event) {
+        cachedStorage.clear();
+        for (BlockEntity blockEntity : Utils.blockEntities()) {
+            if (storageBlocks.get().contains(blockEntity.getType())) cachedStorage.add(blockEntity);
+        }
+    }
+
     @EventHandler
     private void onRender(Render3DEvent event) {
         count = 0;
 
-        for (BlockEntity blockEntity : Utils.blockEntities()) {
+        for (BlockEntity blockEntity : cachedStorage) {
+            if (blockEntity.isRemoved()) continue;
             // Check if the block has been interacted with (opened)
             boolean interacted = interactedBlocks.contains(blockEntity.getBlockPos());
             if (interacted && hideOpened.get()) continue;  // Skip rendering if "hideOpened" is true

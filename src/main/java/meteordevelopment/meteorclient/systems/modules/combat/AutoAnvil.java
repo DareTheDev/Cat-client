@@ -121,6 +121,7 @@ public class AutoAnvil extends Module {
         }
 
         // Check distance + alive
+        if (target != null && !meteordevelopment.meteorclient.systems.friends.Friends.get().shouldAttack(target)) target = null;
         if (TargetUtils.isBadTarget(target, range.get())) {
             target = TargetUtils.getPlayerTarget(range.get(), priority.get());
             if (TargetUtils.isBadTarget(target, range.get())) return;

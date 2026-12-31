@@ -43,6 +43,10 @@ public class Texture implements TextureHandle {
         return sampler;
     }
 
+    public GpuTexture gpuTexture() {
+        return texture;
+    }
+
     public int getWidth() {
         return texture.getWidth(0);
     }

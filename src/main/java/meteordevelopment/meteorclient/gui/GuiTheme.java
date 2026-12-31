@@ -7,7 +7,7 @@ package meteordevelopment.meteorclient.gui;
 
 import meteordevelopment.meteorclient.gui.renderer.packer.GuiTexture;
 import meteordevelopment.meteorclient.gui.screens.ModuleScreen;
-import meteordevelopment.meteorclient.gui.screens.ModulesScreen;
+import meteordevelopment.meteorclient.gui.screens.ClickGuiScreen;
 import meteordevelopment.meteorclient.gui.screens.NotebotSongsScreen;
 import meteordevelopment.meteorclient.gui.screens.ProxiesScreen;
 import meteordevelopment.meteorclient.gui.screens.accounts.AccountsScreen;
@@ -256,11 +256,11 @@ public abstract class GuiTheme implements ISerializable<GuiTheme> {
     // Screens
 
     public TabScreen modulesScreen() {
-        return new ModulesScreen(this);
+        return new ClickGuiScreen(this);
     }
 
     public boolean isModulesScreen(Screen screen) {
-        return screen instanceof ModulesScreen;
+        return screen instanceof ClickGuiScreen || screen instanceof meteordevelopment.meteorclient.gui.screens.DropdownGuiScreen;
     }
 
     public WidgetScreen moduleScreen(Module module) {

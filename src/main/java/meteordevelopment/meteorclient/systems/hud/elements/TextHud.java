@@ -256,7 +256,8 @@ public class TextHud extends HudElement {
     }
 
     private double getScale() {
-        return customScale.get() ? scale.get() : Hud.get().getTextScale();
+        double base = customScale.get() ? scale.get() * Hud.get().getRenderScale() : Hud.get().getTextScale();
+        return base;
     }
 
     public static Color getSectionColor(int i) {

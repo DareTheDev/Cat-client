@@ -20,6 +20,10 @@ base {
 
 repositories {
     maven {
+        name = "catclient-local"
+        url = uri("libs/maven")
+    }
+    maven {
         name = "meteor-maven"
         url = uri("https://maven.meteordev.org/releases")
     }
@@ -85,7 +89,9 @@ dependencies {
     compileOnly(libs.lithium) { isTransitive = false }
     compileOnly(libs.iris) { isTransitive = false }
 
-    compileOnly(libs.baritone)
+    // Baritone 26.4 Fabric build, bundled so users do not install it separately.
+    // Unoptimized Fabric jar keeps named classes Meteor's Baritone mixins compile against.
+    modInclude("baritone:baritone-fabric:26.4")
     compileOnly(libs.modmenu)
 
     // Libraries (JAR-in-JAR)
@@ -201,6 +207,10 @@ tasks {
 
         from("LICENSE") {
             rename("LICENSE", licenseName)
+        }
+
+        from("licenses") {
+            into("licenses")
         }
 
         // Include launcher classes

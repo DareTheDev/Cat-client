@@ -23,6 +23,7 @@ public abstract class HudElement implements Snapper.Element, ISerializable<HudEl
 
     public boolean autoAnchors = true;
     public int x, y;
+    public double editorScale = 1;
 
     public HudElement(HudElementInfo<?> info) {
         this.info = info;
@@ -124,6 +125,7 @@ public abstract class HudElement implements Snapper.Element, ISerializable<HudEl
         tag.put("box", box.toTag());
 
         tag.putBoolean("autoAnchors", autoAnchors);
+        tag.putDouble("editorScale", editorScale);
 
         return tag;
     }
@@ -138,6 +140,7 @@ public abstract class HudElement implements Snapper.Element, ISerializable<HudEl
         box.fromTag(tag.getCompoundOrEmpty("box"));
 
         tag.getBoolean("autoAnchors").ifPresent(autoAnchors1 -> autoAnchors = autoAnchors1);
+        editorScale = tag.getDoubleOr("editorScale", 1);
 
         x = box.getRenderX();
         y = box.getRenderY();

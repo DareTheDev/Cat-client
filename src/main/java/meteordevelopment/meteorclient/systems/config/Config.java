@@ -68,7 +68,7 @@ public class Config extends System<Config> {
 
     public final Setting<Boolean> titleScreenSplashes = sgVisual.add(new BoolSetting.Builder()
         .name("title-screen-splashes")
-        .description("Show Meteor splash texts on title screen")
+        .description("Show CatClient splash texts on title screen")
         .defaultValue(true)
         .build()
     );
@@ -76,7 +76,7 @@ public class Config extends System<Config> {
     public final Setting<Boolean> customWindowTitle = sgVisual.add(new BoolSetting.Builder()
         .name("custom-window-title")
         .description("Show custom text in the window title.")
-        .defaultValue(false)
+        .defaultValue(true)
         .onModuleActivated(_ -> mc.updateTitle())
         .onChanged(_ -> mc.updateTitle())
         .build()
@@ -86,7 +86,7 @@ public class Config extends System<Config> {
         .name("window-title-text")
         .description("The text it displays in the window title.")
         .visible(customWindowTitle::get)
-        .defaultValue("Minecraft {mc_version} - {meteor.name} {meteor.version}")
+        .defaultValue("Minecraft {mc_version} - CatClient {meteor.version}")
         .onChanged(_ -> mc.updateTitle())
         .build()
     );
@@ -95,6 +95,13 @@ public class Config extends System<Config> {
         .name("friend-color")
         .description("The color used to show friends.")
         .defaultValue(new SettingColor(0, 255, 180))
+        .build()
+    );
+
+    public final Setting<SettingColor> enemyColor = sgVisual.add(new ColorSetting.Builder()
+        .name("enemy-color")
+        .description("The color used to show enemies.")
+        .defaultValue(new SettingColor(255, 70, 70))
         .build()
     );
 
@@ -167,7 +174,7 @@ public class Config extends System<Config> {
 
     public final Setting<Boolean> chatFeedback = sgChat.add(new BoolSetting.Builder()
         .name("chat-feedback")
-        .description("Sends chat feedback when meteor performs certain actions.")
+        .description("Sends chat feedback when CatClient performs certain actions.")
         .defaultValue(true)
         .build()
     );
@@ -205,6 +212,21 @@ public class Config extends System<Config> {
         .build()
     );
 
+    public final Setting<Boolean> alteningGenerateJoin = sgMisc.add(new BoolSetting.Builder()
+        .name("altening-generate-and-join")
+        .description("Show the one-click TheAltening Generate & Join button.")
+        .defaultValue(true)
+        .build()
+    );
+
+    public final Setting<Boolean> allowInsecureAlteningLogin = sgMisc.add(new BoolSetting.Builder()
+        .name("allow-insecure-altening-login")
+        .description("Warning: lets TheAltening login continue when the certificate check fails. The alt token can be read by anyone on the network. HTTPS is still tried first. This does not affect Microsoft or Mojang login.")
+        .defaultValue(false)
+        .onChanged(value -> meteordevelopment.meteorclient.systems.accounts.TheAlteningClient.setAllowInsecureLogin(value))
+        .build()
+    );
+
     public List<String> dontShowAgainPrompts = new ArrayList<>();
 
     public Config() {
@@ -230,6 +252,7 @@ public class Config extends System<Config> {
     public Config fromTag(CompoundTag tag) {
         if (tag.contains("settings")) settings.fromTag(tag.getCompoundOrEmpty("settings"));
         if (tag.contains("dontShowAgainPrompts")) dontShowAgainPrompts = listFromTag(tag, "dontShowAgainPrompts");
+        meteordevelopment.meteorclient.systems.accounts.TheAlteningClient.setAllowInsecureLogin(allowInsecureAlteningLogin.get());
 
         return this;
     }

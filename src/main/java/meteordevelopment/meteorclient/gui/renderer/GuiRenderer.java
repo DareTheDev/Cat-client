@@ -237,6 +237,91 @@ public class GuiRenderer {
         quad(widget.x, widget.y, widget.width, widget.height, color);
     }
 
+    public void roundedQuad(double x, double y, double width, double height, double radius, Color color) {
+        double r = Math.min(radius, Math.min(width, height) / 2.0);
+        if (r <= 0.5) {
+            quad(x, y, width, height, color);
+            return;
+        }
+
+        // Disjoint pieces drawn on the solid renderer so later shapes cover earlier corners.
+        if (width > r * 2) quad(x + r, y, width - r * 2, height, color);
+        if (height > r * 2) {
+            quad(x, y + r, r, height - r * 2, color);
+            quad(x + width - r, y + r, r, height - r * 2, color);
+        }
+
+        quarterCircle(x + r, y + r, r, Math.PI, Math.PI * 1.5, color);
+        quarterCircle(x + width - r, y + r, r, Math.PI * 1.5, Math.PI * 2, color);
+        quarterCircle(x + width - r, y + height - r, r, 0, Math.PI * 0.5, color);
+        quarterCircle(x + r, y + height - r, r, Math.PI * 0.5, Math.PI, color);
+    }
+
+    public void roundedOutline(double x, double y, double width, double height, double radius, double thickness, Color color) {
+        double r = Math.min(radius, Math.min(width, height) / 2.0);
+        double t = Math.min(thickness, r);
+        if (r <= 0.5 || t <= 0) {
+            quad(x, y, width, thickness, color);
+            quad(x, y + height - thickness, width, thickness, color);
+            quad(x, y, thickness, height, color);
+            quad(x + width - thickness, y, thickness, height, color);
+            return;
+        }
+
+        if (width > r * 2) {
+            quad(x + r, y, width - r * 2, t, color);
+            quad(x + r, y + height - t, width - r * 2, t, color);
+        }
+        if (height > r * 2) {
+            quad(x, y + r, t, height - r * 2, color);
+            quad(x + width - t, y + r, t, height - r * 2, color);
+        }
+
+        quarterRing(x + r, y + r, r, r - t, Math.PI, Math.PI * 1.5, color);
+        quarterRing(x + width - r, y + r, r, r - t, Math.PI * 1.5, Math.PI * 2, color);
+        quarterRing(x + width - r, y + height - r, r, r - t, 0, Math.PI * 0.5, color);
+        quarterRing(x + r, y + height - r, r, r - t, Math.PI * 0.5, Math.PI, color);
+    }
+
+    private void quarterCircle(double cx, double cy, double radius, double start, double end, Color color) {
+        int steps = Math.max(6, (int) Math.ceil(radius));
+        double prevX = cx + Math.cos(start) * radius;
+        double prevY = cy + Math.sin(start) * radius;
+        for (int i = 1; i <= steps; i++) {
+            double angle = start + (end - start) * i / steps;
+            double nextX = cx + Math.cos(angle) * radius;
+            double nextY = cy + Math.sin(angle) * radius;
+            // Match Renderer2D quad winding so UI back-face culling keeps the corner.
+            r.quad(cx, cy, nextX, nextY, prevX, prevY, prevX, prevY, color);
+            prevX = nextX;
+            prevY = nextY;
+        }
+    }
+
+    private void quarterRing(double cx, double cy, double outer, double inner, double start, double end, Color color) {
+        int steps = Math.max(6, (int) Math.ceil(outer));
+        double prevOx = cx + Math.cos(start) * outer;
+        double prevOy = cy + Math.sin(start) * outer;
+        double prevIx = cx + Math.cos(start) * inner;
+        double prevIy = cy + Math.sin(start) * inner;
+        for (int i = 1; i <= steps; i++) {
+            double angle = start + (end - start) * i / steps;
+            double nextOx = cx + Math.cos(angle) * outer;
+            double nextOy = cy + Math.sin(angle) * outer;
+            double nextIx = cx + Math.cos(angle) * inner;
+            double nextIy = cy + Math.sin(angle) * inner;
+            r.quad(prevOx, prevOy, prevIx, prevIy, nextIx, nextIy, nextOx, nextOy, color);
+            prevOx = nextOx;
+            prevOy = nextOy;
+            prevIx = nextIx;
+            prevIy = nextIy;
+        }
+    }
+
+    public void roundedQuad(WWidget widget, double radius, Color color) {
+        roundedQuad(widget.x, widget.y, widget.width, widget.height, radius, color);
+    }
+
     public void fill(WWidget widget, Color color) {
         graphics.fill((int) widget.x, (int) widget.y, (int) (widget.x + widget.width), (int) (widget.y + widget.height), color.getPacked());
     }

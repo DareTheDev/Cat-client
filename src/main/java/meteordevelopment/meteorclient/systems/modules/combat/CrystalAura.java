@@ -139,7 +139,7 @@ public class CrystalAura extends Module {
     private final Setting<Double> yawSteps = sgGeneral.add(new DoubleSetting.Builder()
         .name("yaw-steps")
         .description("Maximum number of degrees its allowed to rotate in one tick.")
-        .defaultValue(180)
+        .defaultValue(70)
         .range(1, 180)
         .visible(rotate::get)
         .build()
@@ -370,6 +370,13 @@ public class CrystalAura extends Module {
         .defaultValue(25)
         .min(1)
         .sliderRange(1, 30)
+        .build()
+    );
+
+    private final Setting<Boolean> predictBreak = sgBreak.add(new BoolSetting.Builder()
+        .name("predict-break")
+        .description("Removes the crystal on the client as soon as it is hit.")
+        .defaultValue(true)
         .build()
     );
 
@@ -723,7 +730,7 @@ public class CrystalAura extends Module {
             placedCrystals.add(event.entity.getId());
         }
 
-        if (fastBreak.get() && !didRotateThisTick && attacks < attackFrequency.get()) {
+        if (fastBreak.get() && !shouldPause(PauseMode.Break) && !didRotateThisTick && attacks < attackFrequency.get()) {
             float damage = getBreakDamage(event.entity, true);
             if (damage > minDamage.get()) doBreak(event.entity);
         }
@@ -877,6 +884,12 @@ public class CrystalAura extends Module {
     private void onPacketSend(PacketEvent.Send event) {
         if (event.packet instanceof ServerboundSetCarriedItemPacket) {
             switchTimer = switchDelay.get();
+        }
+        if (predictBreak.get() && !event.isCancelled() && event.packet instanceof ServerboundAttackPacket packet && mc.level != null) {
+            Entity attacked = mc.level.getEntity(packet.entityId());
+            if (attacked instanceof EndCrystal && !attacked.isRemoved()) {
+                mc.level.removeEntity(attacked.getId(), Entity.RemovalReason.DISCARDED);
+            }
         }
     }
 
@@ -1130,6 +1143,9 @@ public class CrystalAura extends Module {
     // Others
 
     private boolean shouldPause(PauseMode process) {
+        AutoCrystal autoCrystal = meteordevelopment.meteorclient.systems.modules.Modules.get().get(AutoCrystal.class);
+        if (autoCrystal != null && autoCrystal.shouldPauseOnEat()) return true;
+
         if (mc.player.isUsingItem() || mc.options.keyUse.isDown()) {
             if (pauseOnUse.get().matches(process)) return true;
         }
